@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { desktopDir, downloadDir } from "@tauri-apps/api/path";
-import { ArrowUp, Download, Monitor, Eye, EyeOff, FilePlus, FolderPlus, X } from "lucide-react";
+import { ArrowUp, Download, Monitor, Star, Eye, EyeOff, FilePlus, FolderPlus, X } from "lucide-react";
 import Modal from "./Modal";
 import type { CreateOpts } from "../lib/api";
 import { baseName, defaultOutputName, dirName, joinPath } from "../lib/format";
@@ -23,12 +23,16 @@ export function ExtractDialog(props: {
   const input = useRef<HTMLInputElement>(null);
   const [desktop, setDesktop] = useState<string | null>(null);
   const [downloads, setDownloads] = useState<string | null>(null);
+  const [favorite, setFavorite] = useState(() => localStorage.getItem("zf.favoriteDir") || "");
+  const [folderError, setFolderError] = useState(false);
   const [dest, setDest] = useState("");
   const [ow, setOw] = useState<"overwrite" | "skip" | "rename">("overwrite");
 
   useEffect(() => {
     if (open && listing) {
-      setDest(initialDest?.trim() || dirName(listing.info.path));
+      // Explicit Explorer commands take priority over the normal default.
+      setDest(initialDest?.trim() || localStorage.getItem("zf.favoriteDir") || dirName(listing.info.path));
+      setFolderError(false);
       setOw("overwrite");
     }
   }, [open, listing, initialDest]);
@@ -38,7 +42,7 @@ export function ExtractDialog(props: {
     let active = true;
     setDesktop(null);
     setDownloads(null);
-    // Ask Windows for the actual folders, including redirected locations.
+    // Resolve known folders for the current OS user on each open, including redirections.
     void desktopDir().then((path) => { if (active) setDesktop(path || ""); })
       .catch(() => { if (active) setDesktop(""); });
     void downloadDir().then((path) => { if (active) setDownloads(path || ""); })
@@ -63,9 +67,27 @@ export function ExtractDialog(props: {
   const extractTo = (path: string) => onStart(path, ow, [...selected]);
   const count = selected.size > 0 ? selected.size : listing.info.entries;
 
-  const browse = async () => {
-    const res = await openDialog({ directory: true, defaultPath: dest, title: t("destFolder") });
-    if (typeof res === "string") setDest(res);
+  const saveFavorite = (path: string) => {
+    if (path) localStorage.setItem("zf.favoriteDir", path);
+    else localStorage.removeItem("zf.favoriteDir");
+    setFavorite(path);
+    if (path || dest === favorite) setDest(path || initialDest?.trim() || dirName(listing.info.path));
+  };
+
+  const browse = async (key = "destFolder") => {
+    setFolderError(false);
+    try {
+      const res = await openDialog({
+        directory: true,
+        defaultPath: key === "destFolder" ? dest : undefined,
+        title: t(key === "favorite" ? "setFavorite" : key),
+      });
+      if (typeof res !== "string" || !res.trim()) return;
+      if (key === "favorite") saveFavorite(res);
+      else setDest(res);
+    } catch {
+      setFolderError(true);
+    }
   };
 
   return (
@@ -102,7 +124,7 @@ export function ExtractDialog(props: {
           </div>
           <div className="flex gap-2">
             <input id="extract-dest" ref={input} autoFocus className="input" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
-            <button className="btn btn-soft shrink-0" onClick={browse}>
+            <button className="btn btn-soft shrink-0" onClick={() => void browse()}>
               {t("browse")}
             </button>
           </div>
@@ -129,14 +151,29 @@ export function ExtractDialog(props: {
             {([
               ["desktop", desktop, Monitor],
               ["downloads", downloads, Download],
+              ["favorite", favorite, Star],
             ] as const).map(([key, path, Icon]) => (
-              <button key={key} className="btn btn-soft flex-1" disabled={!path}
-                title={path || t(path === null ? "destFolder" : "missingFolder")}
-                onClick={() => path && extractTo(path)}>
-                <Icon size={16} className="text-indigo-500" />{t(key)}
+              <button key={key} className="btn btn-soft flex-1" disabled={path === null}
+                title={path || t(key === "favorite" ? "setFavorite" : "browse")}
+                onClick={() => path ? extractTo(path) : void browse(key)}>
+                <Icon size={16} className="shrink-0 text-indigo-500"
+                  fill={key === "favorite" && path ? "currentColor" : "none"} />
+                {t(key)}{path === "" ? "…" : ""}
               </button>
             ))}
           </div>
+          {favorite && (
+            <div className="mt-2 flex items-center gap-2 text-xs text-zinc-400">
+              <span className="flex-1 truncate" title={favorite}>{t("defaultDir")} · {favorite}</span>
+              <button className="text-indigo-500 hover:underline" onClick={() => void browse("favorite")}>
+                {t("editFavorite")}
+              </button>
+              <button className="text-indigo-500 hover:underline" onClick={() => saveFavorite("")}>
+                {t("removeFavorite")}
+              </button>
+            </div>
+          )}
+          {folderError && <div role="alert" className="mt-2 text-xs text-zinc-400">{t("pickerError")}</div>}
           {(desktop === "" || downloads === "") && (
             <div role="status" className="mt-2 text-xs text-zinc-400">{t("missingFolder")}</div>
           )}
