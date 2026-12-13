@@ -72,6 +72,7 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [version, setVersion] = useState("");
   const [initSources, setInitSources] = useState<string[] | null>(null);
+  const [lastDest, setLastDest] = useState(() => localStorage.getItem("zf.lastExtractDest") ?? "");
   const [extractDest, setExtractDest] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [openMs, setOpenMs] = useState(0);
@@ -109,8 +110,17 @@ export default function App() {
         const action = cur.dest
           ? { label: t("revealFolder"), run: () => void revealItemInDir(cur.dest as string) }
           : undefined;
-        if (cur.kind === "extract") setToast({ ok: true, msg: t("extractDone"), action });
-        else if (cur.kind === "create") setToast({ ok: true, msg: t("createDone"), action });
+        if (cur.kind === "extract") {
+          if (cur.dest) {
+            setLastDest(cur.dest);
+            try {
+              localStorage.setItem("zf.lastExtractDest", cur.dest);
+            } catch {
+              // Keep the in-memory shortcut even if storage is unavailable.
+            }
+          }
+          setToast({ ok: true, msg: t("extractDone"), action });
+        } else if (cur.kind === "create") setToast({ ok: true, msg: t("createDone"), action });
         else setToast({ ok: true, msg: t("testDone") });
       } else {
         setToast({ ok: false, msg: ev.message || t("error") });
@@ -267,7 +277,9 @@ export default function App() {
       setExtractOpen(false);
       setExtractDest(null);
       const id = nextId.current++;
-      setTask({ id, kind: "extract", label: t("extracting"), percent: 0, dest });
+      const pending: TaskState = { id, kind: "extract", label: t("extracting"), percent: 0, dest };
+      taskRef.current = pending;
+      setTask(pending);
       try {
         await extractArchive(id, listing.info.path, dest, {
           password: password ?? undefined,
@@ -404,6 +416,7 @@ export default function App() {
         listing={listing}
         selected={selected}
         initialDest={extractDest}
+        lastDest={lastDest}
         onClose={() => {
           setExtractOpen(false);
           setExtractDest(null);

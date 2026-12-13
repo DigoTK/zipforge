@@ -45,12 +45,12 @@ export default function ArchiveView(props: {
 
   const tree = useMemo(() => indexArchive(listing.entries), [listing]);
   const [location, setLocation] = useState<Directory | null>(null);
+  const [showFolders, setShowFolders] = useState(true);
   useLayoutEffect(() => {
     setLocation(null);
-    setShowFolders(false);
+    setShowFolders(true);
     setQuery("");
   }, [listing]);
-  const [showFolders, setShowFolders] = useState(false);
   const current = location ?? tree.initial;
   const searching = !!query.trim();
   const expanded = showFolders || !current.files.length;
@@ -61,7 +61,7 @@ export default function ArchiveView(props: {
   const navigate = (folder: Directory) => {
     setLocation(folder);
     setQuery("");
-    setShowFolders(false);
+    setShowFolders(true);
     onSetSelection([]);
   };
 

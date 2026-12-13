@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { Eye, EyeOff, FilePlus, FolderPlus, X } from "lucide-react";
+import { desktopDir, downloadDir } from "@tauri-apps/api/path";
+import { ArrowUp, Download, Monitor, Eye, EyeOff, FilePlus, FolderPlus, X } from "lucide-react";
 import Modal from "./Modal";
 import type { CreateOpts } from "../lib/api";
 import { baseName, defaultOutputName, dirName, joinPath } from "../lib/format";
@@ -14,10 +15,14 @@ export function ExtractDialog(props: {
   listing: Listing | null;
   selected: Set<string>;
   initialDest?: string | null;
+  lastDest: string;
   onClose: () => void;
   onStart: (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[]) => void;
 }) {
-  const { open, t, listing, selected, initialDest, onClose, onStart } = props;
+  const { open, t, listing, selected, initialDest, lastDest, onClose, onStart } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const [desktop, setDesktop] = useState<string | null>(null);
+  const [downloads, setDownloads] = useState<string | null>(null);
   const [dest, setDest] = useState("");
   const [ow, setOw] = useState<"overwrite" | "skip" | "rename">("overwrite");
 
@@ -28,7 +33,34 @@ export function ExtractDialog(props: {
     }
   }, [open, listing, initialDest]);
 
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setDesktop(null);
+    setDownloads(null);
+    // Ask Windows for the actual folders, including redirected locations.
+    void desktopDir().then((path) => { if (active) setDesktop(path || ""); })
+      .catch(() => { if (active) setDesktop(""); });
+    void downloadDir().then((path) => { if (active) setDownloads(path || ""); })
+      .catch(() => { if (active) setDownloads(""); });
+    return () => { active = false; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !lastDest || !listing) return;
+    const recall = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowUp" || event.altKey || event.ctrlKey || event.shiftKey ||
+          event.metaKey || event.isComposing || event.defaultPrevented) return;
+      event.preventDefault();
+      setDest(lastDest);
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", recall);
+    return () => window.removeEventListener("keydown", recall);
+  }, [open, lastDest, listing]);
+
   if (!listing) return null;
+  const extractTo = (path: string) => onStart(path, ow, [...selected]);
   const count = selected.size > 0 ? selected.size : listing.info.entries;
 
   const browse = async () => {
@@ -47,7 +79,7 @@ export function ExtractDialog(props: {
           <button className="btn btn-ghost" onClick={onClose}>
             {t("cancel")}
           </button>
-          <button className="btn btn-primary" disabled={!dest.trim()} onClick={() => onStart(dest.trim(), ow, [...selected])}>
+          <button className="btn btn-primary" disabled={!dest.trim()} onClick={() => extractTo(dest.trim())}>
             {t("start")}
           </button>
         </>
@@ -55,9 +87,21 @@ export function ExtractDialog(props: {
     >
       <div className="space-y-4">
         <div>
-          <div className="mb-1.5 text-xs font-medium text-zinc-500">{t("destFolder")}</div>
+          <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-500">
+            <label htmlFor="extract-dest">{t("destFolder")}</label>
+            <button
+              className="flex items-center gap-1 text-indigo-500 hover:underline"
+              style={lastDest ? undefined : { opacity: 0.55 }}
+              title={lastDest || t("noLastDest")}
+              disabled={!lastDest}
+              aria-keyshortcuts="ArrowUp"
+              onClick={() => { setDest(lastDest); input.current?.focus(); }}
+            >
+              <ArrowUp size={14} />{t("lastDest")}
+            </button>
+          </div>
           <div className="flex gap-2">
-            <input className="input" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
+            <input id="extract-dest" ref={input} autoFocus className="input" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
             <button className="btn btn-soft shrink-0" onClick={browse}>
               {t("browse")}
             </button>
@@ -78,6 +122,24 @@ export function ExtractDialog(props: {
               </button>
             ))}
           </div>
+        </div>
+        <div>
+          <div className="mb-1.5 text-xs font-medium text-zinc-500">{t("quickExtract")}</div>
+          <div className="flex gap-2">
+            {([
+              ["desktop", desktop, Monitor],
+              ["downloads", downloads, Download],
+            ] as const).map(([key, path, Icon]) => (
+              <button key={key} className="btn btn-soft flex-1" disabled={!path}
+                title={path || t(path === null ? "destFolder" : "missingFolder")}
+                onClick={() => path && extractTo(path)}>
+                <Icon size={16} className="text-indigo-500" />{t(key)}
+              </button>
+            ))}
+          </div>
+          {(desktop === "" || downloads === "") && (
+            <div role="status" className="mt-2 text-xs text-zinc-400">{t("missingFolder")}</div>
+          )}
         </div>
         <div className="text-xs text-zinc-400">
           {selected.size ? t("onlySelection") : t("wholeArchive")} · {count} {t("itemCount", { n: count })}
