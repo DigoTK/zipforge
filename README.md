@@ -1,198 +1,52 @@
-<div align="center">
-  <img src="docs/screenshot.png" alt="zipforge screenshot" width="860" />
-</div>
+# ZipForge em português do Brasil
 
-<h1 align="center">zipforge</h1>
+Este fork do [ZipForge de shayan1019](https://github.com/shayan1019/zipforge) reúne navegação por pastas, atalhos de extração e temas personalizáveis. O aplicativo abre em português do Brasil e também oferece inglês e turco.
 
-<p align="center">
-  A fast, modern, open-source archive manager for Windows, Linux and macOS.<br/>
-  Built with <b>Tauri v2</b> + <b>Rust</b> + <b>React</b> — small, native and quick.
-</p>
+![Lista de arquivos no tema preto com destaque verde e o menu de aparência aberto](docs/tema-preto-verde.png)
 
-<p align="center">
-  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4" />
-  <img alt="stack" src="https://img.shields.io/badge/stack-Tauri%20v2%20%2B%20Rust%20%2B%20React-5B21B6" />
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-green" />
-  <img alt="status" src="https://img.shields.io/badge/status-MVP-orange" />
-</p>
+## Como usar
 
----
+| Para | Faça o seguinte |
+| --- | --- |
+| Explorar o arquivo | Clique em uma pasta para entrar. Use a seta para cima ao lado do caminho ou clique no nome de uma pasta anterior para voltar. |
+| Ver apenas os arquivos do nível atual | Clique em **Ocultar pastas**. Clique em **Pastas** para exibi-las novamente. Ao entrar em outra pasta, elas voltam a aparecer. |
+| Encontrar um item em qualquer subpasta | Digite na busca. Os resultados mostram o caminho completo de cada item. |
+| Mudar as cores | Abra **Tema**. Combine **Claro**, **Escuro** ou **Preto** com **Roxo**, **Verde** ou **Vermelho**. O aplicativo salva as escolhas. |
+| Trocar o idioma | Clique em **PT-BR**, **EN** ou **TR** no canto superior direito. |
 
-## Download and try ZipForge
+## Extração rápida
 
-[**Download v0.4.2 for Windows, Linux or macOS**](https://github.com/shayan1019/zipforge/releases/tag/v0.4.2) · [All releases](https://github.com/shayan1019/zipforge/releases) · [Report an issue](https://github.com/shayan1019/zipforge/issues)
+Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração inclui todo o conteúdo do arquivo compactado, inclusive as subpastas ocultas.
 
-Start with a small non-sensitive archive: open it, browse or search the entries, and extract selected files. The v0.4.2 release notes describe multi-threaded compression, cached archive listings and smart-store behavior. Review platform-specific signing notes before installing.
+- **Área de Trabalho** e **Downloads** usam as pastas que o sistema informa para o usuário atual, inclusive em outra unidade. Um clique inicia a extração. Se o sistema não informar o caminho, o atalho exibe reticências e abre o seletor de pastas. Nesse caso, escolha o destino e clique em **Iniciar**.
+- **Favorito…** abre o seletor na primeira vez. Escolha a pasta e clique em **Iniciar** para extrair. A partir daí, o destino já vem preenchido ao abrir **Extrair** e o botão **★ Favorito** extrai diretamente. Use **Alterar** ou **Remover** para gerenciar a preferência salva neste computador.
+- **↑ Último destino** recupera a pasta da última extração concluída com sucesso. A tecla **↑** faz o mesmo na janela de extração. Confira o caminho e clique em **Iniciar**.
+- **Procurar** permite mudar o destino só desta vez. Os comandos **Extrair aqui** e **Extrair para uma pasta** do Explorador também têm prioridade sobre o favorito.
 
-## Why zipforge?
+> Antes de usar a extração rápida, confira o que fazer se um arquivo já existir. A opção **Substituir** vem selecionada por padrão.
 
-- **Fast** — powered by the battle-tested 7-Zip engine (native C/C++), wrapped in a small Rust core.
-- **Lightweight** — a Tauri app: uses the system WebView2 instead of bundling a browser (~10 MB installer vs ~150 MB for Electron apps).
-- **Modern UI** — clean dark/light interface, drag & drop, keyboard-friendly, Turkish + English, no ads, no nag screens.
-- **Honest formats** — opens everything you throw at it, creates the formats everyone actually uses.
+![Janela de extração com Área de Trabalho, Downloads, Favorito e Último destino](docs/atalhos-extracao.png)
 
-## Features
+## Compilar no Windows
 
-- Open & browse archives without extracting, with instant search and sorting
-- **Large archives stay responsive** — the entry list is virtualized, so a 50 000-file archive renders ~25 rows instead of blocking the window
-- Extract all or only the selected entries, with real-time progress and cancel
-- Create **zip / 7z / tar / tar.gz** archives with compression level selection
-- **AES-256** password protection (zip & 7z), encrypted-header option for 7z
-- **Split volumes** (e.g. 100 MB, 650 MB, 1 GB) for zip/7z
-- Password-protected archives: prompts once, works across extract/test
-- Archive integrity test
-- Drag & drop files straight onto the window
-- Dark / light theme (follows the system), TR / EN UI
-- Overwrite / skip / rename policies on extraction
-- **Explorer context menu** — create, open and extract archives straight from right-click (Windows, see below)
+Use Node.js 20.19 ou superior na série 20, ou 22.12 ou posterior, Rust estável, WebView2, Visual Studio Build Tools com desenvolvimento para desktop em C++ e 7-Zip instalado. O script do projeto baixa o mecanismo de compactação e verifica seu SHA-256.
 
-## Explorer integration
-
-The installer registers per-user shell entries (no admin rights needed, removed cleanly on uninstall):
-
-| Right-click on | Menu entry | Result |
-|---|---|---|
-| Folder, file or folder background | **Add to zipforge archive** | Opens the Create dialog with the selection pre-filled |
-| An archive (zip, 7z, rar, tar.gz, iso, …) | **Open with zipforge** | Opens the archive in zipforge |
-| An archive | **Extract here** | Extracts directly into the archive's folder |
-| An archive | **Extract to folder** | Extracts into a new sub-folder named after the archive |
-
-**Selecting several items at once works**: pick 5 folders, right-click, *Add to zipforge
-archive* → one window opens with all 5 sources listed. Windows exposes a multi-selection
-to a shell verb through the `MultiSelectModel` registry value, and the shell's `Document`
-model only ever forwards `%1` (the first path) while dropping `%2`, `%3`, … So the entry is
-registered as `Player`, which makes the shell launch one process per selected item; the app
-is single-instance and merges those launches into one Create dialog.
-
-> Windows 11: the entries live in the classic menu — press **Shift+F10** or choose **Show more options**.
-> Menu labels follow your Windows display language (Turkish / English).
-
-![zipforge in the Windows Explorer context menu](docs/explorer-menu.png)
-
-## Install
-
-| Platform | Package |
-|---|---|
-| Windows 10/11 x64 | `zipforge_<version>_x64-setup.exe` (NSIS, per-user) or `.msi` |
-| Linux x64 | `zipforge_<version>_amd64.AppImage` (portable) or `.deb` |
-| macOS 10.15+ (Intel + Apple Silicon) | `zipforge_<version>_universal.dmg` |
-
-```bash
-# Linux (deb)
-sudo dpkg -i zipforge_*_amd64.deb
-# Linux (AppImage, no install)
-chmod +x zipforge_*.AppImage && ./zipforge_*.AppImage
-```
-
-**macOS is signed ad-hoc, not notarized** (no Apple Developer account yet), so Gatekeeper
-blocks the first launch. Either right-click the app → **Open**, or clear the quarantine flag once:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/zipforge.app
-```
-
-## Supported formats
-
-| | Read | Write |
-|---|---|---|
-| **zip** | ✅ (incl. AES) | ✅ (AES-256) |
-| **7z** | ✅ (incl. header encryption) | ✅ |
-| **rar / rar5** | ✅ | — (proprietary format) |
-| **tar** | ✅ | ✅ |
-| **tar.gz / tgz** | ✅ (lists & extracts inner files) | ✅ |
-| **bz2 / xz / zst** | ✅ (incl. tar.bz2 / tar.xz / tar.zst) | — (roadmap) |
-| **iso, cab, jar, apk, war, lzma, lz, …** | ✅ | — |
-
-> Archive creation for `.rar` is not possible — RAR is a proprietary, licensed format. zipforge opens RAR archives, but creation is intentionally limited to open formats.
-
-## Build from source
-
-### Prerequisites
-
-| | Requirement |
-|---|---|
-| All | **Rust** (stable) — <https://rustup.rs>, **Node.js 20+** |
-| Windows | Visual Studio Build Tools with *Desktop development with C++*; WebView2 (pre-installed on 10/11) |
-| Linux | `libwebkit2gtk-4.1-dev libgtk-3-dev libappindicator3-dev librsvg2-dev patchelf` |
-| macOS | Xcode command line tools (`xcode-select --install`) |
-
-### Steps
-
-```bash
-git clone https://github.com/shayan1019/zipforge.git
-cd zipforge
-
-# 1. Fetch the bundled 7-Zip engine (LGPL) into the app resources.
-#    Both scripts download the pinned 26.04 build from the official GitHub
-#    release mirror and verify its SHA-256. The Windows script additionally
-#    needs a local 7-Zip to unpack the official installer (winget install 7zip.7zip).
-powershell -ExecutionPolicy Bypass -File scripts/fetch-7z.ps1   # Windows
-bash scripts/fetch-7z.sh                                        # Linux / macOS
-
-# 2. Install frontend dependencies
-npm install
-
-# 3. Run in dev mode
-npm run tauri dev
-
-# 4. — or build a release binary + installer
+```powershell
+git clone https://github.com/DigoTK/zipforge.git
+Set-Location zipforge
+npm ci
+.\scripts\fetch-7z.ps1
 npm run tauri build
 ```
 
-The installers are written to `src-tauri/target/release/bundle/`:
+O instalador fica em `src-tauri/target/release/bundle/nsis/`. Para desenvolvimento, use `npm run tauri dev`. Para verificar somente a interface, use `npm run build`.
 
-| Host | Produced |
-|---|---|
-| Windows | `nsis/zipforge_<v>_x64-setup.exe`, `msi/zipforge_<v>_x64_en-US.msi` |
-| Linux | `deb/zipforge_<v>_amd64.deb`, `appimage/zipforge_<v>_amd64.AppImage` |
-| macOS | `macos/zipforge.app`, `dmg/zipforge_<v>_universal.dmg` |
+O instalador usa o mesmo identificador do ZipForge original e pode atualizar uma instalação existente. Os nomes dos comandos do Explorador seguem o idioma do Windows. A troca de idioma dentro do aplicativo afeta apenas a interface.
 
-Releases are built by `.github/workflows/release.yml` on a tag push (`v*`): a
-three-OS matrix (windows-latest / ubuntu-22.04 / macos-latest, macOS universal)
-uploads the installers to a **draft** GitHub release, which is then published by hand.
+## Projeto e licença
 
-`src-tauri/tauri.conf.json` holds the platform-neutral base. Each OS adds its own
-file — `tauri.windows.conf.json`, `tauri.linux.conf.json`, `tauri.macos.conf.json` —
-which supplies the engine resources and target list for that platform. They are
-merged with RFC 7386 JSON Merge Patch, so the base deliberately carries no
-`resources` entry: a map there would be unioned into every platform instead of
-being replaced.
+Os testes de interface foram executados no Windows com chamadas do Tauri simuladas e extrações de exemplo pelo 7-Zip. As capturas usam dados de exemplo. A [proposta de tradução para o projeto original](https://github.com/shayan1019/zipforge/pull/1) é independente das demais mudanças.
 
-## Tech stack
+Consulte o [guia de contribuição](CONTRIBUTING.md) e a [documentação original](https://github.com/shayan1019/zipforge/blob/b2822d5cb027efc5ff51a98c64edd96fcb4c1c12/README.md) para formatos, requisitos e instruções de outras plataformas.
 
-- **[Tauri v2](https://tauri.app)** — tiny native shell, no bundled browser
-- **Rust** — process management, streaming progress, cancellation
-- **[7-Zip](https://www.7-zip.org)** console engine — the actual (un)packing
-- **React 19 + TypeScript + Tailwind CSS v4** — the UI
-- **lucide** icons
-
-## Roadmap
-
-- [x] Windows MVP: open zip/7z/rar/tar/gz/iso, create zip/7z/tar, passwords, split volumes, progress + cancel
-- [x] tar.gz support — list & extract inner files, one-step tar.gz creation (v0.2.0)
-- [x] Explorer context menu — pack, open, extract-here, extract-to-folder (v0.3.0)
-- [x] Multi-select from Explorer — 5 folders → one Create dialog with 5 sources (v0.4.0)
-- [x] Large archives stay responsive — virtualized entry list, 1.5 s → 0.1 s main-thread blocking (v0.4.0)
-- [x] Linux (deb / AppImage) and macOS (universal DMG) builds (v0.4.0)
-- [ ] Auto-update
-- [ ] Code-signed builds (SmartScreen reputation, Apple notarization)
-- [ ] tar.xz / tar.zst creation
-
-## Feedback and contributions
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local development and pull-request guidance.
-
-If ZipForge is useful, consider starring it. For issues, include OS, app version, archive format and a reproducible example without private file contents or passwords. [Open an issue](https://github.com/shayan1019/zipforge/issues).
-
-## License
-
-zipforge is released under the **MIT License** — see [LICENSE](LICENSE).
-
-It bundles the 7-Zip console engine (`7z.exe` + `7z.dll` on Windows, `7zz` on Linux/macOS),
-which is distributed under the **GNU LGPL 2.1+** with the **unRAR restriction** (used here
-only for *reading* RAR archives). The full license text ships next to the binaries in
-`src-tauri/resources/7z/` and inside every release build.
-
----
-
-<p align="center"><sub>No telemetry. No ads. No bundled toolbars. Just archives.</sub></p>
+O ZipForge usa a [licença MIT](LICENSE). O mecanismo [7-Zip](https://www.7-zip.org/) é distribuído sob a GNU LGPL 2.1 ou posterior, com a restrição unRAR. Os avisos e as licenças do mecanismo acompanham os binários.
