@@ -80,7 +80,7 @@ export function ExtractDialog(props: {
           </div>
         </div>
         <div className="text-xs text-zinc-400">
-          {count} {t("itemCount", { n: count })}
+          {selected.size ? t("onlySelection") : t("wholeArchive")} · {count} {t("itemCount", { n: count })}
         </div>
       </div>
     </Modal>

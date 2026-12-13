@@ -4,12 +4,14 @@ import {
   ArrowUp,
   FileArchive,
   FlaskConical,
+  Folder,
   FolderInput,
   Lock,
   Search,
 } from "lucide-react";
 import type { Listing } from "../types";
-import { fmtBytes, fmtDate } from "../lib/format";
+import { indexArchive, type Directory } from "../lib/archiveTree";
+import { baseName, fmtBytes, fmtDate } from "../lib/format";
 import { fileVisual } from "../lib/fileicons";
 
 /** Fixed row height (px) so the virtual window never has to measure the DOM. */
@@ -41,20 +43,45 @@ export default function ArchiveView(props: {
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef(0);
 
-  // Filtering + sorting over 100k entries is the expensive part; keep it in
-  // one memo so scrolling never recomputes it.
+  const tree = useMemo(() => indexArchive(listing.entries), [listing]);
+  const [location, setLocation] = useState<Directory | null>(null);
+  useLayoutEffect(() => {
+    setLocation(null);
+    setShowFolders(false);
+    setQuery("");
+  }, [listing]);
+  const [showFolders, setShowFolders] = useState(false);
+  const current = location ?? tree.initial;
+  const searching = !!query.trim();
+  const expanded = showFolders || !current.files.length;
+  const crumbs: Directory[] = [];
+  for (let folder: Directory | undefined = current; folder; folder = folder.parent) crumbs.push(folder);
+  crumbs.reverse();
+
+  const navigate = (folder: Directory) => {
+    setLocation(folder);
+    setQuery("");
+    setShowFolders(false);
+    onSetSelection([]);
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const arr = q ? listing.entries.filter((e) => e.name.toLowerCase().includes(q)) : listing.entries;
-    return [...arr].sort((a, b) => {
+    const arr = q
+      ? listing.entries.filter((e) => e.name.toLowerCase().includes(q))
+      : expanded
+        ? [...Array.from(current.folders.values(), (folder) => folder.entry), ...current.files]
+        : [...current.files];
+    const label = (e: (typeof arr)[number]) => q ? e.name : e.isDir ? tree.folders.get(e.name)?.label ?? e.name : baseName(e.name);
+    return arr.sort((a, b) => {
       if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
       let c = 0;
       if (sort.key === "size") c = a.size - b.size;
       else if (sort.key === "modified") c = a.modified.localeCompare(b.modified);
-      else c = collator.compare(a.name, b.name);
+      else c = collator.compare(label(a), label(b));
       return c * sort.dir;
     });
-  }, [listing, query, sort]);
+  }, [listing, query, sort, current, expanded, tree]);
 
   const total = filtered.length;
 
@@ -77,7 +104,7 @@ export default function ArchiveView(props: {
     if (!el) return;
     el.scrollTop = 0;
     setScrollTop(0);
-  }, [listing, query, sort]);
+  }, [listing, query, sort, current, expanded]);
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -109,10 +136,11 @@ export default function ArchiveView(props: {
   }, [listing]);
 
   const selectedTotal = useMemo(() => {
+    if ([...selected].some((name) => tree.folders.has(name))) return null;
     let sum = 0;
     for (const n of selected) sum += sizeByName.get(n) ?? 0;
     return sum;
-  }, [selected, sizeByName]);
+  }, [selected, sizeByName, tree]);
 
   const allChecked = useMemo(
     () => total > 0 && filtered.every((e) => selected.has(e.name)),
@@ -156,8 +184,8 @@ export default function ArchiveView(props: {
             {info.encrypted && <Lock size={12} className="shrink-0 text-amber-500" />}
           </div>
           <div className="text-xs text-zinc-400">
-            {fmtBytes(info.physicalSize, lang)} · {info.entries} {t("items", { n: info.entries })}
-            {query.trim() ? ` · ${total} / ${info.entries}` : ""}
+            {fmtBytes(info.physicalSize, lang)} · {total} {t("items", { n: total })}
+
           </div>
         </div>
         <div className="flex-1" />
@@ -167,7 +195,7 @@ export default function ArchiveView(props: {
             className="input w-52 pl-8"
             placeholder={t("searchPlaceholder")}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); onSetSelection([]); }}
           />
         </div>
         <button className="btn btn-soft" disabled={busy} onClick={onTest}>
@@ -179,6 +207,45 @@ export default function ArchiveView(props: {
           {t("extract")}
         </button>
       </div>
+
+      {(tree.root.folders.size > 0 || searching) && (
+        <nav className="mt-2 flex shrink-0 items-center gap-2 text-xs" style={{ minHeight: 32 }}>
+          {searching ? (
+            <>
+              <span className="text-zinc-400">{t("searchAll")}</span>
+              <button className="text-indigo-500 hover:underline" onClick={() => navigate(current)}>
+                {t("back")}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn-icon shrink-0" title={t("up")} aria-label={t("up")}
+                disabled={!current.parent} onClick={() => current.parent && navigate(current.parent)}>
+                <ArrowUp size={15} />
+              </button>
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-auto">
+                {crumbs.map((folder, i) => (
+                  <span key={i} className="flex shrink-0 items-center gap-2">
+                    {i > 0 && <span className="text-zinc-400">/</span>}
+                    {folder === current
+                      ? <strong>{folder.label || t("root")}</strong>
+                      : <button className="text-indigo-500 hover:underline" onClick={() => navigate(folder)}>
+                          {folder.label || t("root")}
+                        </button>}
+                  </span>
+                ))}
+              </div>
+              {current.folders.size > 0 && current.files.length > 0 && (
+                <button className="btn btn-soft h-7 shrink-0 px-2 text-xs" aria-expanded={expanded}
+                  onClick={() => { setShowFolders(!expanded); onSetSelection([]); }}>
+                  <Folder size={14} className="text-amber-400" />
+                  {expanded ? t("hideFolders") : t("folders")} ({current.folders.size})
+                </button>
+              )}
+            </>
+          )}
+        </nav>
+      )}
 
       <div ref={bodyRef} onScroll={onScroll} className="card mt-3 min-h-0 flex-1 overflow-auto">
         <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
@@ -222,21 +289,25 @@ export default function ArchiveView(props: {
             )}
             {visible.map((e) => {
               const { Icon, cls } = fileVisual(e.name, e.isDir);
+              const folder = e.isDir ? tree.folders.get(e.name) : undefined;
+              const label = searching ? e.name : folder?.label ?? baseName(e.name);
               const isSel = selected.has(e.name);
               return (
                 <tr
                   key={e.name}
-                  onClick={() => onToggle(e.name)}
+                  onClick={() => folder ? navigate(folder) : onToggle(e.name)}
                   style={{ height: ROW_H }}
                   className={`cursor-default ${isSel ? "bg-indigo-500/10" : "hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"}`}
                 >
                   <td className="border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800/60">
-                    <input type="checkbox" className="accent-indigo-600" checked={isSel} readOnly />
+                    <input type="checkbox" className="accent-indigo-600" checked={isSel} onClick={(ev) => ev.stopPropagation()} onChange={() => onToggle(e.name)} aria-label={label} />
                   </td>
                   <td className="border-b border-zinc-100 px-2 py-1.5 dark:border-zinc-800/60">
                     <div className="flex min-w-0 items-center gap-2">
                       <Icon size={15} className={`shrink-0 ${cls}`} />
-                      <span className="truncate">{e.name}</span>
+                      <span className="truncate" title={e.name}>
+                        {folder ? <button className="text-indigo-500 hover:underline">{label}</button> : label}
+                      </span>
                       {e.encrypted && <Lock size={11} className="shrink-0 text-amber-500" />}
                     </div>
                   </td>
@@ -253,7 +324,7 @@ export default function ArchiveView(props: {
             {total === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-10 text-center text-sm text-zinc-400">
-                  {listing.entries.length === 0 ? t("noEntries") : t("noMatch")}
+                  {searching ? t("noMatch") : t("noEntries")}
                 </td>
               </tr>
             )}
@@ -269,7 +340,7 @@ export default function ArchiveView(props: {
       <div className="mt-2 flex h-7 shrink-0 items-center gap-2 text-xs text-zinc-400">
         <span>
           {selected.size} {t("selectedCount", { n: selected.size })}
-          {selected.size > 0 ? ` · ${t("totalSize")} ${fmtBytes(selectedTotal, lang)}` : ""}
+          {selected.size > 0 && selectedTotal !== null ? ` · ${t("totalSize")} ${fmtBytes(selectedTotal, lang)}` : ""}
         </span>
         {selected.size > 0 && (
           <button className="text-indigo-500 hover:underline" onClick={() => onSetSelection([])}>

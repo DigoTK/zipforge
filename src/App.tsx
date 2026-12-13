@@ -343,6 +343,7 @@ export default function App() {
       <main className="relative min-h-0 flex-1 px-5 pb-2 pt-4">
         {listing ? (
           <ArchiveView
+            key={listing.info.path}
             t={t}
             lang={lang}
             listing={listing}
