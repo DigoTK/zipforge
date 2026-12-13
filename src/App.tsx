@@ -31,6 +31,7 @@ import {
   type StartupArgs,
 } from "./lib/api";
 import { dirName, joinPath, stemName, baseName } from "./lib/format";
+import { mensagem } from "./lib/mensagem";
 import { useI18n } from "./lib/i18n";
 import type { Listing, TaskEvent } from "./types";
 
@@ -331,8 +332,8 @@ export default function App() {
           {t("create")}
         </button>
         <div className="mx-1 h-6 w-px bg-zinc-200 dark:bg-zinc-800" />
-        <button className="btn-icon" title={t("language")} onClick={() => setLang(lang === "tr" ? "en" : "tr")}>
-          <span className="text-[11px] font-bold">{lang === "tr" ? "TR" : "EN"}</span>
+        <button className="btn-icon" style={{ width: 52 }} title={t("language")} onClick={() => setLang(lang === "pt-BR" ? "en" : lang === "en" ? "tr" : "pt-BR")}>
+          <span className="text-[11px] font-bold">{lang.toUpperCase()}</span>
         </button>
         <button className="btn-icon" title={t("theme")} onClick={() => setDark((d) => !d)}>
           {dark ? <Sun size={15} /> : <Moon size={15} />}
@@ -343,6 +344,7 @@ export default function App() {
         {listing ? (
           <ArchiveView
             t={t}
+            lang={lang}
             listing={listing}
             selected={selected}
             onToggle={toggle}
@@ -361,7 +363,7 @@ export default function App() {
               <div className="min-w-0">
                 <div className="text-sm font-medium">{t("opening")}</div>
                 <div className="max-w-xs truncate text-xs text-zinc-400">
-                  {baseName(opening)} · {(openMs / 1000).toFixed(1)}s
+                  {baseName(opening)} · {(openMs / 1000).toFixed(1).replace(".", lang === "pt-BR" ? "," : ".")} s
                 </div>
               </div>
             </div>
@@ -443,7 +445,7 @@ export default function App() {
           ) : (
             <AlertTriangle size={17} className="mt-px shrink-0 text-red-500" />
           )}
-          <div className="min-w-0 whitespace-pre-wrap break-words text-sm">{toast.msg}</div>
+          <div className="min-w-0 whitespace-pre-wrap break-words text-sm">{!toast.ok && lang === "pt-BR" ? mensagem(toast.msg) : toast.msg}</div>
           {toast.action && (
             <button
               className="btn btn-soft h-7 shrink-0 px-2 text-xs"
