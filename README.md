@@ -2,6 +2,10 @@
 
 Este fork do [ZipForge de shayan1019](https://github.com/shayan1019/zipforge) reúne navegação por pastas, atalhos de extração e temas personalizáveis. O aplicativo abre em português do Brasil e também oferece inglês e turco.
 
+**[Baixar o instalador para Windows x64](https://github.com/DigoTK/zipforge/releases/latest)** · [Todas as versões](https://github.com/DigoTK/zipforge/releases)
+
+Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipForge antes de instalar. O instalador pode atualizar a versão original e não possui assinatura digital. O arquivo `.sha256` contém o código de verificação do download.
+
 ![Lista de arquivos no tema preto com destaque verde e o menu de aparência aberto](docs/tema-preto-verde.png)
 
 ## Como usar
@@ -26,6 +30,12 @@ Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração i
 > Antes de usar a extração rápida, confira o que fazer se um arquivo já existir. A opção **Substituir** vem selecionada por padrão.
 
 ![Janela de extração com Área de Trabalho, Downloads, Favorito e Último destino](docs/atalhos-extracao.png)
+
+## Arquivos com senha
+
+Alguns arquivos ZIP permitem ver os nomes antes de digitar a senha. Nesse caso, **Testar** e **Extrair** pedem a senha quando precisam ler o conteúdo protegido. Isso também vale para uma pasta que contém arquivos protegidos.
+
+O ZipForge confere a senha antes de gravar os arquivos. Essa etapa pode aumentar o tempo de extração. Se a senha estiver incorreta, tente novamente na mesma janela. A seleção, o destino e a opção de substituição são mantidos.
 
 ## Compilar no Windows
 
