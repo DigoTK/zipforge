@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "zipforge",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "identifier": "com.zipforge.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -32,6 +32,7 @@
     "longDescription": "Open, create and extract zip, 7z, rar, tar, gz, iso, cab and jar archives with a fast native UI.",
     "windows": {
       "nsis": {
+        "languages": ["PortugueseBR", "English", "Turkish"],
         "installerHooks": "./nsis/hooks.nsh"
       }
     },
