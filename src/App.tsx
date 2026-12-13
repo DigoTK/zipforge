@@ -30,6 +30,7 @@ import {
   type StartupArgs,
 } from "./lib/api";
 import { dirName, joinPath, stemName, baseName } from "./lib/format";
+import { needsPassword, passwordError } from "./lib/protection";
 import { mensagem } from "./lib/mensagem";
 import { useI18n } from "./lib/i18n";
 import type { Listing, TaskEvent } from "./types";
@@ -39,7 +40,15 @@ const ARCH_EXTS = [
   "jar", "lzma", "lz", "apk", "war", "ear", "001",
 ];
 
+type ReadRequest = { path: string; seq: number } & (
+  | { kind: "test" }
+  | { kind: "extract"; dest: string; overwrite: "overwrite" | "skip" | "rename"; entries: string[] }
+);
+type Prompt = { request: ReadRequest | { kind: "open"; path: string }; retry: boolean };
+
 interface TaskState {
+  request?: ReadRequest;
+  suppliedPassword?: boolean;
   id: number;
   kind: "extract" | "create" | "test";
   label: string;
@@ -63,7 +72,7 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [extractOpen, setExtractOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [pwFor, setPwFor] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [version, setVersion] = useState("");
   const [initSources, setInitSources] = useState<string[] | null>(null);
@@ -95,10 +104,11 @@ export default function App() {
         setTask({ ...cur, percent: ev.percent ?? cur.percent, file: ev.file ?? cur.file });
         return;
       }
+      taskRef.current = null;
       setTask(null);
       if (ev.phase === "done") {
         const action = cur.dest
-          ? { label: t("revealFolder"), run: () => void revealItemInDir(cur.dest as string) }
+          ? { label: t("revealFolder"), run: () => void revealItemInDir(cur.dest as string).catch((e) => setToast({ ok: false, msg: String(e) })) }
           : undefined;
         if (cur.kind === "extract") {
           if (cur.dest) {
@@ -113,7 +123,13 @@ export default function App() {
         } else if (cur.kind === "create") setToast({ ok: true, msg: t("createDone"), action });
         else setToast({ ok: true, msg: t("testDone") });
       } else {
-        setToast({ ok: false, msg: ev.message || t("error") });
+        const message = ev.message || t("error");
+        if (cur.request && cur.request.seq === openSeq.current && passwordError(message)) {
+          setPassword(null);
+          setPrompt({ request: cur.request, retry: !!cur.suppliedPassword });
+        } else {
+          setToast({ ok: false, msg: message });
+        }
       }
     });
     return () => {
@@ -123,6 +139,8 @@ export default function App() {
 
   const openPath = useCallback(async (p: string, pw?: string) => {
     const seq = ++openSeq.current;
+    setPrompt(null);
+    setToast(null);
     setOpening(p);
     setOpenMs(0);
     try {
@@ -131,7 +149,7 @@ export default function App() {
       setListing(l);
       setPassword(pw ?? null);
       setSelected(new Set());
-      setPwFor(null);
+      setPrompt(null);
       const pend = pendingExtract.current;
       if (pend) {
         pendingExtract.current = null;
@@ -141,8 +159,8 @@ export default function App() {
     } catch (e) {
       if (seq !== openSeq.current) return;
       const s = String(e);
-      if (!pw && s.includes("ENCRYPTED")) {
-        setPwFor(p);
+      if (passwordError(s)) {
+        setPrompt({ request: { kind: "open", path: p }, retry: !!pw });
       } else {
         pendingExtract.current = null;
         setToast({ ok: false, msg: s });
@@ -261,28 +279,44 @@ export default function App() {
     });
   }, []);
 
-  const startExtract = useCallback(
-    async (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[]) => {
-      if (!listing) return;
-      setExtractOpen(false);
-      setExtractDest(null);
-      const id = nextId.current++;
-      const pending: TaskState = { id, kind: "extract", label: t("extracting"), percent: 0, dest };
-      taskRef.current = pending;
-      setTask(pending);
-      try {
-        await extractArchive(id, listing.info.path, dest, {
-          password: password ?? undefined,
-          overwrite,
-          entries: entries.length ? entries : undefined,
+  // Keep the exact request during a password prompt, without putting a password in it.
+  const runRead = async (request: ReadRequest, pw?: string) => {
+    if (!listing || request.seq !== openSeq.current || taskRef.current) return;
+    setToast(null);
+    const entries = request.kind === "extract" ? request.entries : [];
+    if (!pw && needsPassword(listing, entries)) {
+      setPrompt({ request, retry: false });
+      return;
+    }
+    const id = nextId.current++;
+    const pending: TaskState = {
+      id, kind: request.kind, request, suppliedPassword: !!pw, percent: 0,
+      label: t(request.kind === "extract" ? "extracting" : "testing"),
+      dest: request.kind === "extract" ? request.dest : undefined,
+    };
+    taskRef.current = pending;
+    setTask(pending);
+    try {
+      if (request.kind === "extract") {
+        await extractArchive(id, request.path, request.dest, {
+          password: pw, overwrite: request.overwrite, entries: entries.length ? entries : undefined,
         });
-      } catch (e) {
-        setTask(null);
-        setToast({ ok: false, msg: String(e) });
+      } else {
+        await testArchive(id, request.path, pw);
       }
-    },
-    [listing, password, t],
-  );
+    } catch (e) {
+      taskRef.current = null;
+      setTask(null);
+      setToast({ ok: false, msg: String(e) });
+    }
+  };
+
+  const startExtract = (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[]) => {
+    if (!listing) return;
+    setExtractOpen(false);
+    setExtractDest(null);
+    void runRead({ kind: "extract", path: listing.info.path, seq: openSeq.current, dest, overwrite, entries }, password ?? undefined);
+  };
 
   const startCreate = useCallback(
     async (output: string, sources: string[], opts: CreateOpts) => {
@@ -300,17 +334,9 @@ export default function App() {
     [t],
   );
 
-  const runTest = useCallback(async () => {
-    if (!listing) return;
-    const id = nextId.current++;
-    setTask({ id, kind: "test", label: t("testing"), percent: 0 });
-    try {
-      await testArchive(id, listing.info.path, password ?? undefined);
-    } catch (e) {
-      setTask(null);
-      setToast({ ok: false, msg: String(e) });
-    }
-  }, [listing, password, t]);
+  const runTest = () => {
+    if (listing) void runRead({ kind: "test", path: listing.info.path, seq: openSeq.current }, password ?? undefined);
+  };
 
   return (
     <div className="flex h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
@@ -386,7 +412,7 @@ export default function App() {
               />
             </div>
             <span className="w-10 text-right tabular-nums text-zinc-500">{task.percent}%</span>
-            <button className="btn btn-danger-soft h-7 px-2" onClick={() => void cancelTask(task.id)}>
+            <button className="btn btn-danger-soft h-7 px-2" onClick={() => void cancelTask(task.id).catch((e) => setToast({ ok: false, msg: String(e) }))}>
               {t("cancel")}
             </button>
           </>
@@ -415,6 +441,7 @@ export default function App() {
         open={createOpen}
         t={t}
         initialSources={initSources ?? undefined}
+        onError={(e) => setToast({ ok: false, msg: String(e) })}
         onSourcesConsumed={clearInitSources}
         onClose={() => {
           setCreateOpen(false);
@@ -423,13 +450,23 @@ export default function App() {
         onStart={startCreate}
       />
       <PasswordDialog
-        open={!!pwFor}
+        open={!!prompt}
+        retry={prompt?.retry}
         t={t}
         onClose={() => {
-          setPwFor(null);
+          setPrompt(null);
           pendingExtract.current = null;
         }}
-        onSubmit={(pw) => void openPath(pwFor as string, pw)}
+        onSubmit={(pw) => {
+          if (!prompt) return;
+          const { request } = prompt;
+          setPrompt(null);
+          if (request.kind === "open") void openPath(request.path, pw);
+          else if (request.seq === openSeq.current) {
+            setPassword(pw);
+            void runRead(request, pw);
+          }
+        }}
       />
 
       {dragOver && (

@@ -187,6 +187,7 @@ export function ExtractDialog(props: {
 }
 
 export function CreateDialog(props: {
+  onError: (e: unknown) => void;
   open: boolean;
   t: T;
   initialSources?: string[];
@@ -293,11 +294,11 @@ export function CreateDialog(props: {
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-500">{t("sources")}</span>
             <div className="flex gap-1.5">
-              <button className="btn btn-soft h-7 px-2 text-xs" onClick={pickFiles}>
+              <button className="btn btn-soft h-7 px-2 text-xs" onClick={() => void pickFiles().catch(props.onError)}>
                 <FilePlus size={13} />
                 {t("addFiles")}
               </button>
-              <button className="btn btn-soft h-7 px-2 text-xs" onClick={pickFolder}>
+              <button className="btn btn-soft h-7 px-2 text-xs" onClick={() => void pickFolder().catch(props.onError)}>
                 <FolderPlus size={13} />
                 {t("addFolder")}
               </button>
@@ -385,7 +386,7 @@ export function CreateDialog(props: {
           <div className="mb-1.5 text-xs font-medium text-zinc-500">{t("output")}</div>
           <div className="flex gap-2">
             <input className="input" value={output} onChange={(e) => setOutput(e.target.value)} spellCheck={false} />
-            <button className="btn btn-soft shrink-0" onClick={pickOutput}>
+            <button className="btn btn-soft shrink-0" onClick={() => void pickOutput().catch(props.onError)}>
               {t("browse")}
             </button>
           </div>
@@ -396,6 +397,7 @@ export function CreateDialog(props: {
 }
 
 export function PasswordDialog(props: {
+  retry?: boolean;
   open: boolean;
   t: T;
   onClose: () => void;
@@ -405,7 +407,7 @@ export function PasswordDialog(props: {
   const [pw, setPw] = useState("");
 
   useEffect(() => {
-    if (open) setPw("");
+    setPw("");
   }, [open]);
 
   return (
@@ -427,11 +429,13 @@ export function PasswordDialog(props: {
       }
     >
       <div className="space-y-3">
-        <p className="text-xs text-zinc-400">{t("passwordHint")}</p>
+        <p className="text-xs text-zinc-400">{t(props.retry ? "wrongPassword" : "passwordHint")}</p>
         <input
           className="input"
           type="password"
           autoFocus
+          aria-label={t("password")}
+          autoComplete="off"
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           onKeyDown={(e) => {

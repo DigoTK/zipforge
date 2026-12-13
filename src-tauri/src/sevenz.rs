@@ -322,7 +322,8 @@ pub fn list_archive(app: &AppHandle, path: &str, password: Option<&str>) -> Resu
     let blob = format!("{stdout}\n{stderr}");
     if !out.status.success() {
         let low = blob.to_lowercase();
-        if low.contains("wrong password") || low.contains("cannot open encrypted archive") {
+        if low.contains("wrong password") || low.contains("cannot open encrypted archive")
+            || low.contains("enter password") {
             return Err("ENCRYPTED".into());
         }
         let msg = blob
@@ -338,7 +339,10 @@ pub fn list_archive(app: &AppHandle, path: &str, password: Option<&str>) -> Resu
         return Err(format!("Arşiv açılamadı: {msg}"));
     }
     let listing = parse_slt(path, &stdout)?;
-    cache_listing(path, &listing);
+    // Never serve a decrypted header from the password-free cache.
+    if password.is_none() && !listing.info.encrypted {
+        cache_listing(path, &listing);
+    }
     Ok(listing)
 }
 
@@ -747,6 +751,9 @@ fn spawn_steps(
         let mut ok = true;
 
         for step in steps {
+            if !ok {
+                break;
+            }
             if is_cancelled(&tasks, task_id) {
                 ok = false;
                 break;
@@ -789,14 +796,9 @@ fn spawn_steps(
                     if let Some(t) = err_thread {
                         let _ = t.join();
                     }
-                    if let Some(mut c) = take_children(&tasks, task_id).pop() {
-                        if let Ok(st) = c.wait() {
-                            code = st.code();
-                            if !st.success() {
-                                ok = false;
-                            }
-                        }
-                    }
+                    let status = take_children(&tasks, task_id).pop().and_then(|mut c| c.wait().ok());
+                    code = status.as_ref().and_then(|s| s.code());
+                    ok = status.is_some_and(|s| s.success());
                     if is_cancelled(&tasks, task_id) {
                         ok = false;
                         break;
@@ -978,10 +980,17 @@ pub fn extract_archive(
     }
     c.arg(format!("-o{dest}"));
     c.arg("--").arg(path);
-    if let Some(list) = entries {
-        for e in list {
-            c.arg(e);
-        }
+    let names = entries.unwrap_or_default();
+    c.args(&names);
+    if let Some(p) = password.filter(|p| !p.is_empty()) {
+        // Check precisely the selected entries before extraction can overwrite a file.
+        let mut verify = base_cmd(app)?;
+        verify.args(["t", "-y", "-sccUTF-8", "-bsp1", "-bb1"])
+            .arg(format!("-p{p}")).arg("--").arg(path).args(&names);
+        return spawn_steps(app, tasks, task_id, vec![
+            Step::covered(verify, 0, 50),
+            Step::covered(c, 50, 100),
+        ], None);
     }
     spawn_task(app, tasks, task_id, c)
 }

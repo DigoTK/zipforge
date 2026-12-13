@@ -24,6 +24,8 @@ jobs:
           npm ci
           if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
           ./scripts/fetch-7z.ps1
+      - name: Check password handling and translations
+        run: node --test tests/passwords.test.mjs
       - name: Build NSIS installer
         run: npm run tauri build -- --bundles nsis
       - name: Test installation and bundled archive engine on runner
@@ -52,6 +54,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Compression failed" }
           & $seven x $zip "-o$out" -y
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash $sample).Hash -ne (Get-FileHash "$out/exemplo.txt").Hash) { throw "Extraction failed" }
+          $protected = Join-Path $env:RUNNER_TEMP 'protegido.zip'
+          $secret = [Guid]::NewGuid().ToString('N')
+          & $seven a -tzip -mem=AES256 "-p$secret" $protected $sample
+          if ($LASTEXITCODE -ne 0) { throw "Encrypted ZIP creation failed" }
+          & $seven t "-p$secret" -- $protected
+          if ($LASTEXITCODE -ne 0) { throw "Encrypted ZIP verification failed" }
+          & $seven x "-p$secret" "-o$out/protected" -y -- $protected
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $sample).Hash -ne (Get-FileHash "$out/protected/exemplo.txt").Hash) { throw "Encrypted ZIP extraction failed" }
           $result = New-Item -ItemType Directory -Path 'installer'
           $name = "ZipForge-$version-Windows-x64-Setup.exe"
           Copy-Item -LiteralPath $setup[0].FullName -Destination "$result/$name"
