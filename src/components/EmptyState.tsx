@@ -10,7 +10,7 @@ export default function EmptyState(props: {
   const { t, onOpen, onCreate } = props;
   return (
     <div className="flex h-full flex-col items-center justify-center gap-6">
-      <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-lg shadow-indigo-500/25">
+      <div className="flex h-20 w-20 items-center justify-center rounded-3xl brand shadow-lg shadow-indigo-500/25">
         <Boxes className="text-white" size={40} strokeWidth={1.8} />
       </div>
       <div className="text-center">

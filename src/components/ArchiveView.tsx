@@ -297,7 +297,7 @@ export default function ArchiveView(props: {
                   key={e.name}
                   onClick={() => folder ? navigate(folder) : onToggle(e.name)}
                   style={{ height: ROW_H }}
-                  className={`cursor-default ${isSel ? "bg-indigo-500/10" : "hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"}`}
+                  className={`cursor-default ${isSel ? "selected-row" : "hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"}`}
                 >
                   <td className="border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800/60">
                     <input type="checkbox" className="accent-indigo-600" checked={isSel} onClick={(ev) => ev.stopPropagation()} onChange={() => onToggle(e.name)} aria-label={label} />

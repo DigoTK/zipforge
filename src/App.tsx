@@ -8,11 +8,10 @@ import {
   CheckCircle2,
   FolderOpen,
   Loader2,
-  Moon,
   Plus,
-  Sun,
   X,
 } from "lucide-react";
+import ThemePicker from "./components/ThemePicker";
 import ArchiveView from "./components/ArchiveView";
 import { CreateDialog, ExtractDialog, PasswordDialog } from "./components/Dialogs";
 import EmptyState from "./components/EmptyState";
@@ -57,10 +56,6 @@ interface Toast {
 
 export default function App() {
   const { lang, setLang, t } = useI18n();
-  const [dark, setDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem("zf.theme");
-    return saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-  });
   const [listing, setListing] = useState<Listing | null>(null);
   const [password, setPassword] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -81,11 +76,6 @@ export default function App() {
   const nextId = useRef(Math.floor(Math.random() * 900000) + 100);
   const pendingExtract = useRef<string | null>(null);
   const openSeq = useRef(0);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("zf.theme", dark ? "dark" : "light");
-  }, [dark]);
 
   useEffect(() => {
     taskRef.current = task;
@@ -326,7 +316,7 @@ export default function App() {
     <div className="flex h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-zinc-200 px-5 dark:border-zinc-800">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl brand shadow-sm">
             <Boxes className="text-white" size={17} strokeWidth={2} />
           </div>
           <div className="leading-tight">
@@ -347,9 +337,7 @@ export default function App() {
         <button className="btn-icon" style={{ width: 52 }} title={t("language")} onClick={() => setLang(lang === "pt-BR" ? "en" : lang === "en" ? "tr" : "pt-BR")}>
           <span className="text-[11px] font-bold">{lang.toUpperCase()}</span>
         </button>
-        <button className="btn-icon" title={t("theme")} onClick={() => setDark((d) => !d)}>
-          {dark ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
+        <ThemePicker t={t} />
       </header>
 
       <main className="relative min-h-0 flex-1 px-5 pb-2 pt-4">
