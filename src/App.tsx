@@ -42,7 +42,7 @@ const ARCH_EXTS = [
 
 type ReadRequest = { path: string; seq: number } & (
   | { kind: "test" }
-  | { kind: "extract"; dest: string; overwrite: "overwrite" | "skip" | "rename"; entries: string[] }
+  | { kind: "extract"; dest: string; overwrite: "overwrite" | "skip" | "rename"; entries: string[]; newFolder: boolean }
 );
 type Prompt = { request: ReadRequest | { kind: "open"; path: string }; retry: boolean };
 
@@ -107,14 +107,15 @@ export default function App() {
       taskRef.current = null;
       setTask(null);
       if (ev.phase === "done") {
-        const action = cur.dest
-          ? { label: t("revealFolder"), run: () => void revealItemInDir(cur.dest as string).catch((e) => setToast({ ok: false, msg: String(e) })) }
+        const dest = ev.dest || cur.dest;
+        const action = dest
+          ? { label: t("revealFolder"), run: () => void revealItemInDir(dest).catch((e) => setToast({ ok: false, msg: String(e) })) }
           : undefined;
         if (cur.kind === "extract") {
-          if (cur.dest) {
-            setLastDest(cur.dest);
+          if (dest) {
+            setLastDest(dest);
             try {
-              localStorage.setItem("zf.lastExtractDest", cur.dest);
+              localStorage.setItem("zf.lastExtractDest", dest);
             } catch {
               // Keep the in-memory shortcut even if storage is unavailable.
             }
@@ -299,7 +300,7 @@ export default function App() {
     try {
       if (request.kind === "extract") {
         await extractArchive(id, request.path, request.dest, {
-          password: pw, overwrite: request.overwrite, entries: entries.length ? entries : undefined,
+          password: pw, overwrite: request.overwrite, entries: entries.length ? entries : undefined, newFolder: request.newFolder,
         });
       } else {
         await testArchive(id, request.path, pw);
@@ -311,11 +312,11 @@ export default function App() {
     }
   };
 
-  const startExtract = (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[]) => {
+  const startExtract = (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[], newFolder: boolean) => {
     if (!listing) return;
     setExtractOpen(false);
     setExtractDest(null);
-    void runRead({ kind: "extract", path: listing.info.path, seq: openSeq.current, dest, overwrite, entries }, password ?? undefined);
+    void runRead({ kind: "extract", path: listing.info.path, seq: openSeq.current, dest, overwrite, entries, newFolder }, password ?? undefined);
   };
 
   const startCreate = useCallback(

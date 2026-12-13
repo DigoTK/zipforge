@@ -1,3 +1,4 @@
+mod destination;
 mod sevenz;
 
 use sevenz::Tasks;
@@ -157,6 +158,7 @@ async fn extract_archive(
     task_id: u32,
     path: String,
     dest: String,
+    new_folder: bool,
     password: Option<String>,
     overwrite: Option<String>,
     entries: Option<Vec<String>>,
@@ -167,6 +169,7 @@ async fn extract_archive(
         task_id,
         &path,
         &dest,
+        new_folder,
         password.as_deref(),
         overwrite.as_deref(),
         entries,

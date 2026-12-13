@@ -24,8 +24,14 @@ jobs:
           npm ci
           if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
           ./scripts/fetch-7z.ps1
-      - name: Check password handling and translations
-        run: node --test tests/passwords.test.mjs
+      - name: Check destinations, password handling and translations
+        shell: pwsh
+        run: |
+          node --test tests/passwords.test.mjs tests/destinations.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "UI tests failed" }
+          rustc --edition 2024 --test src-tauri/src/destination.rs -o "$env:RUNNER_TEMP/destination-test.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Destination tests did not compile" }
+          & "$env:RUNNER_TEMP/destination-test.exe"
       - name: Build NSIS installer
         run: npm run tauri build -- --bundles nsis
       - name: Test installation and bundled archive engine on runner

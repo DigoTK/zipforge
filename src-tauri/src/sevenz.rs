@@ -65,6 +65,8 @@ pub struct Listing {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskEvent {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dest: Option<PathBuf>,
     pub task_id: u32,
     pub phase: String, // progress | done | error
     pub percent: Option<u32>,
@@ -537,14 +539,23 @@ enum StepKind {
 
 struct Step {
     kind: StepKind,
+    extraction: Option<Extraction>,
     lo: u32,
     hi: u32,
+}
+
+struct Extraction {
+    dest: PathBuf,
+    new_folder: bool,
+    archive: Option<String>,
+    entries: Vec<String>,
 }
 
 impl Step {
     fn single(cmd: Command) -> Self {
         Self {
             kind: StepKind::Single(cmd),
+            extraction: None,
             lo: 0,
             hi: 100,
         }
@@ -553,6 +564,7 @@ impl Step {
     fn covered(cmd: Command, lo: u32, hi: u32) -> Self {
         Self {
             kind: StepKind::Single(cmd),
+            extraction: None,
             lo,
             hi,
         }
@@ -561,6 +573,7 @@ impl Step {
     fn piped(outer: Command, inner: Command) -> Self {
         Self {
             kind: StepKind::Piped(outer, inner),
+            extraction: None,
             lo: 0,
             hi: 100,
         }
@@ -621,6 +634,7 @@ fn read_progress(
             emit(
                 app,
                 TaskEvent {
+                    dest: None,
                     task_id,
                     phase: "progress".into(),
                     percent: Some(*percent),
@@ -750,13 +764,40 @@ fn spawn_steps(
         let mut code: Option<i32> = None;
         let mut ok = true;
 
-        for step in steps {
+        let mut created_folder = None;
+        for mut step in steps {
             if !ok {
                 break;
             }
             if is_cancelled(&tasks, task_id) {
                 ok = false;
                 break;
+            }
+            // Wait for any password verification step before creating a directory.
+            if let Some(output) = step.extraction {
+                let dest = if output.new_folder {
+                    match crate::destination::create_new_folder(&output.dest) {
+                        Ok(path) => {
+                            created_folder = Some(path.clone());
+                            path
+                        }
+                        Err(e) => {
+                            error_lines.push(format!("Can not create output directory: {e}"));
+                            ok = false;
+                            break;
+                        }
+                    }
+                } else {
+                    output.dest
+                };
+                let cmd = match &mut step.kind {
+                    StepKind::Single(c) | StepKind::Piped(_, c) => c,
+                };
+                cmd.arg(format!("-o{}", dest.display())).arg("--");
+                if let Some(path) = output.archive {
+                    cmd.arg(path);
+                }
+                cmd.args(output.entries);
             }
             match step.kind {
                 StepKind::Single(mut cmd) => {
@@ -900,6 +941,7 @@ fn spawn_steps(
             emit(
                 &app2,
                 TaskEvent {
+                    dest: created_folder,
                     task_id,
                     phase: "done".into(),
                     percent: Some(100),
@@ -908,6 +950,10 @@ fn spawn_steps(
                 },
             );
         } else {
+            if let Some(folder) = created_folder {
+                // Only remove an empty folder that we just created.
+                let _ = fs::remove_dir(folder);
+            }
             let msg = if was_cancelled {
                 "İptal edildi".to_string()
             } else {
@@ -916,6 +962,7 @@ fn spawn_steps(
             emit(
                 &app2,
                 TaskEvent {
+                    dest: None,
                     task_id,
                     phase: "error".into(),
                     percent: Some(percent),
@@ -936,6 +983,7 @@ pub fn extract_archive(
     task_id: u32,
     path: &str,
     dest: &str,
+    new_folder: bool,
     password: Option<&str>,
     overwrite: Option<&str>,
     entries: Option<Vec<String>>,
@@ -944,6 +992,12 @@ pub fn extract_archive(
         Some("skip") => "-aos",
         Some("rename") => "-aou",
         _ => "-aoa",
+    };
+    let mut output = Extraction {
+        dest: PathBuf::from(dest),
+        new_folder,
+        archive: None,
+        entries: entries.unwrap_or_default(),
     };
     if compressed_tar(path) {
         let outer = decompress_cmd(app, path)?;
@@ -955,15 +1009,11 @@ pub fn extract_archive(
             .arg("-bsp1")
             .arg("-bb1")
             .arg(ow)
-            .arg(format!("-o{dest}"))
             .arg("-si")
             .arg("-ttar");
-        if let Some(list) = entries {
-            for e in list {
-                inner.arg(e);
-            }
-        }
-        return spawn_piped_task(app, tasks, task_id, outer, inner);
+        let mut step = Step::piped(outer, inner);
+        step.extraction = Some(output);
+        return spawn_steps(app, tasks, task_id, vec![step], None);
     }
     let mut c = base_cmd(app)?;
     // `-bb1` makes 7-Zip name every finished file; without it the console only
@@ -973,26 +1023,20 @@ pub fn extract_archive(
         c.arg("-mmt=on");
     }
     c.arg(ow);
-    if let Some(p) = password {
-        if !p.is_empty() {
-            c.arg(format!("-p{p}"));
-        }
-    }
-    c.arg(format!("-o{dest}"));
-    c.arg("--").arg(path);
-    let names = entries.unwrap_or_default();
-    c.args(&names);
+    output.archive = Some(path.to_owned());
+    let mut steps = Vec::new();
     if let Some(p) = password.filter(|p| !p.is_empty()) {
+        c.arg(format!("-p{p}"));
         // Check precisely the selected entries before extraction can overwrite a file.
         let mut verify = base_cmd(app)?;
         verify.args(["t", "-y", "-sccUTF-8", "-bsp1", "-bb1"])
-            .arg(format!("-p{p}")).arg("--").arg(path).args(&names);
-        return spawn_steps(app, tasks, task_id, vec![
-            Step::covered(verify, 0, 50),
-            Step::covered(c, 50, 100),
-        ], None);
+            .arg(format!("-p{p}")).arg("--").arg(path).args(&output.entries);
+        steps.push(Step::covered(verify, 0, 50));
     }
-    spawn_task(app, tasks, task_id, c)
+    let mut step = Step::covered(c, if steps.is_empty() { 0 } else { 50 }, 100);
+    step.extraction = Some(output);
+    steps.push(step);
+    spawn_steps(app, tasks, task_id, steps, None)
 }
 
 pub fn test_archive(

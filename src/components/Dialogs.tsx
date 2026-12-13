@@ -4,7 +4,7 @@ import { desktopDir, downloadDir } from "@tauri-apps/api/path";
 import { ArrowUp, Download, Monitor, Star, Eye, EyeOff, FilePlus, FolderPlus, X } from "lucide-react";
 import Modal from "./Modal";
 import type { CreateOpts } from "../lib/api";
-import { baseName, defaultOutputName, dirName, joinPath } from "../lib/format";
+import { baseName, defaultOutputName, dirName, joinPath, stemName } from "../lib/format";
 import type { Listing } from "../types";
 
 type T = (k: string, vars?: Record<string, string | number>) => string;
@@ -17,7 +17,7 @@ export function ExtractDialog(props: {
   initialDest?: string | null;
   lastDest: string;
   onClose: () => void;
-  onStart: (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[]) => void;
+  onStart: (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[], newFolder: boolean) => void;
 }) {
   const { open, t, listing, selected, initialDest, lastDest, onClose, onStart } = props;
   const input = useRef<HTMLInputElement>(null);
@@ -26,16 +26,24 @@ export function ExtractDialog(props: {
   const [favorite, setFavorite] = useState(() => localStorage.getItem("zf.favoriteDir") || "");
   const [folderError, setFolderError] = useState(false);
   const [dest, setDest] = useState("");
+  const [newFolder, setNewFolder] = useState(false);
+  const folderName = listing ? stemName(listing.info.path) : "";
+  const chooseDest = (path: string, fresh = false) => {
+    setDest(path);
+    setNewFolder(fresh);
+  };
   const [ow, setOw] = useState<"overwrite" | "skip" | "rename">("overwrite");
 
   useEffect(() => {
     if (open && listing) {
       // Explicit Explorer commands take priority over the normal default.
-      setDest(initialDest?.trim() || localStorage.getItem("zf.favoriteDir") || dirName(listing.info.path));
+      const preset = initialDest?.trim();
+      if (!preset && favorite) chooseDest(joinPath(favorite, folderName), true);
+      else chooseDest(preset || dirName(listing.info.path));
       setFolderError(false);
       setOw("overwrite");
     }
-  }, [open, listing, initialDest]);
+  }, [open, listing, initialDest, folderName]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +64,7 @@ export function ExtractDialog(props: {
       if (event.key !== "ArrowUp" || event.altKey || event.ctrlKey || event.shiftKey ||
           event.metaKey || event.isComposing || event.defaultPrevented) return;
       event.preventDefault();
-      setDest(lastDest);
+      chooseDest(lastDest);
       input.current?.focus();
     };
     window.addEventListener("keydown", recall);
@@ -64,14 +72,17 @@ export function ExtractDialog(props: {
   }, [open, lastDest, listing]);
 
   if (!listing) return null;
-  const extractTo = (path: string) => onStart(path, ow, [...selected]);
+  const extractTo = (path: string, fresh: boolean) => onStart(path, ow, [...selected], fresh);
   const count = selected.size > 0 ? selected.size : listing.info.entries;
 
   const saveFavorite = (path: string) => {
     if (path) localStorage.setItem("zf.favoriteDir", path);
     else localStorage.removeItem("zf.favoriteDir");
     setFavorite(path);
-    if (path || dest === favorite) setDest(path || initialDest?.trim() || dirName(listing.info.path));
+    if (path) chooseDest(joinPath(path, folderName), true);
+    else if (newFolder && dest === joinPath(favorite, folderName)) {
+      chooseDest(initialDest?.trim() || dirName(listing.info.path));
+    }
   };
 
   const browse = async (key = "destFolder") => {
@@ -84,7 +95,8 @@ export function ExtractDialog(props: {
       });
       if (typeof res !== "string" || !res.trim()) return;
       if (key === "favorite") saveFavorite(res);
-      else setDest(res);
+      else if (key === "destFolder") chooseDest(res);
+      else chooseDest(joinPath(res, folderName), true);
     } catch {
       setFolderError(true);
     }
@@ -101,7 +113,7 @@ export function ExtractDialog(props: {
           <button className="btn btn-ghost" onClick={onClose}>
             {t("cancel")}
           </button>
-          <button className="btn btn-primary" disabled={!dest.trim()} onClick={() => extractTo(dest.trim())}>
+          <button className="btn btn-primary" disabled={!dest.trim()} onClick={() => extractTo(dest.trim(), newFolder)}>
             {t("start")}
           </button>
         </>
@@ -117,13 +129,13 @@ export function ExtractDialog(props: {
               title={lastDest || t("noLastDest")}
               disabled={!lastDest}
               aria-keyshortcuts="ArrowUp"
-              onClick={() => { setDest(lastDest); input.current?.focus(); }}
+              onClick={() => { chooseDest(lastDest); input.current?.focus(); }}
             >
               <ArrowUp size={14} />{t("lastDest")}
             </button>
           </div>
           <div className="flex gap-2">
-            <input id="extract-dest" ref={input} autoFocus className="input" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
+            <input id="extract-dest" ref={input} autoFocus className="input" value={dest} onChange={(e) => chooseDest(e.target.value)} spellCheck={false} />
             <button className="btn btn-soft shrink-0" onClick={() => void browse()}>
               {t("browse")}
             </button>
@@ -154,13 +166,16 @@ export function ExtractDialog(props: {
               ["favorite", favorite, Star],
             ] as const).map(([key, path, Icon]) => (
               <button key={key} className="btn btn-soft flex-1" disabled={path === null}
-                title={path || t(key === "favorite" ? "setFavorite" : "browse")}
-                onClick={() => path ? extractTo(path) : void browse(key)}>
+                title={path ? joinPath(path, folderName) : t(key === "favorite" ? "setFavorite" : "browse")}
+                onClick={() => path ? extractTo(joinPath(path, folderName), true) : void browse(key)}>
                 <Icon size={16} className="shrink-0 text-indigo-500"
                   fill={key === "favorite" && path ? "currentColor" : "none"} />
                 {t(key)}{path === "" ? "…" : ""}
               </button>
             ))}
+          </div>
+          <div className="mt-2 truncate text-xs text-zinc-500" title={folderName}>
+            {t("quickFolder")} <strong>{folderName}</strong>
           </div>
           {favorite && (
             <div className="mt-2 flex items-center gap-2 text-xs text-zinc-400">

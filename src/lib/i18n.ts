@@ -29,6 +29,7 @@ const T: Record<Lang, Record<string, string>> = {
     desktop: "Área de Trabalho",
     downloads: "Downloads",
     quickExtract: "Extrair agora em",
+    quickFolder: "Os atalhos criam uma nova pasta chamada",
     lastDest: "Último destino",
     noLastDest: "Nenhuma extração concluída ainda",
     favorite: "Favorito",
@@ -99,6 +100,7 @@ const T: Record<Lang, Record<string, string>> = {
     opening: "Lendo arquivo…",
   },
   tr: {
+    quickFolder: "Kısayollar bu adla yeni bir klasör oluşturur",
     appTagline: "modern arşiv yöneticisi",
     open: "Arşiv Aç",
     root: "Kök",
@@ -194,6 +196,7 @@ const T: Record<Lang, Record<string, string>> = {
     opening: "Arşiv okunuyor…",
   },
   en: {
+    quickFolder: "Shortcuts create a new folder named",
     appTagline: "modern archive manager",
     open: "Open Archive",
     root: "Root",

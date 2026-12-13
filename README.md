@@ -22,10 +22,12 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 
 Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração inclui todo o conteúdo do arquivo compactado, inclusive as subpastas ocultas.
 
+**Área de Trabalho**, **Downloads** e **Favorito** criam uma pasta com o nome do arquivo, sem a extensão. Por exemplo, ao extrair **Fotos.zip** em Downloads, o conteúdo fica em **Downloads\Fotos**. Se esse nome já estiver em uso, o ZipForge cria **Fotos (2)**, **Fotos (3)** e assim por diante. Isso também vale ao clicar em **Iniciar** com o destino favorito preenchido automaticamente.
+
 - **Área de Trabalho** e **Downloads** usam as pastas que o sistema informa para o usuário atual, inclusive em outra unidade. Um clique inicia a extração. Se o sistema não informar o caminho, o atalho exibe reticências e abre o seletor de pastas. Nesse caso, escolha o destino e clique em **Iniciar**.
 - **Favorito…** abre o seletor na primeira vez. Escolha a pasta e clique em **Iniciar** para extrair. A partir daí, o destino já vem preenchido ao abrir **Extrair** e o botão **★ Favorito** extrai diretamente. Use **Alterar** ou **Remover** para gerenciar a preferência salva neste computador.
 - **↑ Último destino** recupera a pasta da última extração concluída com sucesso. A tecla **↑** faz o mesmo na janela de extração. Confira o caminho e clique em **Iniciar**.
-- **Procurar** permite mudar o destino só desta vez. Os comandos **Extrair aqui** e **Extrair para uma pasta** do Explorador também têm prioridade sobre o favorito.
+- **Procurar** permite mudar o destino só desta vez. Ao escolher ou digitar um caminho manualmente, o ZipForge extrai diretamente nele. Os comandos **Extrair aqui** e **Extrair para uma pasta** do Explorador também têm prioridade sobre o favorito.
 
 > Antes de usar a extração rápida, confira o que fazer se um arquivo já existir. A opção **Substituir** vem selecionada por padrão.
 

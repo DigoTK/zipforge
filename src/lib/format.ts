@@ -41,7 +41,9 @@ export function defaultOutputName(source: string | undefined, ext: string): stri
 }
 
 export function stemName(p: string): string {
-  return baseName(p)
-    .replace(/\.(tar\.(gz|bz2|xz|zst)|tgz|tbz2|txz|tzst)$/i, "")
-    .replace(/\.[^.]+$/, "");
+  // Strip the complete archive suffix once, keeping dots in names such as v1.2.
+  const stem = baseName(p)
+    .replace(/\.(?:(?:tar\.(?:gz|bz2|xz|zst)|zip|7z|rar)(?:\.\d{3})?|part\d+\.rar|[^.]+)$/i, "")
+    .replace(/[. ]+$/, "");
+  return stem && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(stem) ? stem : "ZipForge";
 }

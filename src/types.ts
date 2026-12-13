@@ -25,6 +25,7 @@ export interface Listing {
 }
 
 export interface TaskEvent {
+  dest?: string;
   taskId: number;
   phase: "progress" | "done" | "error";
   percent?: number;
