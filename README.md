@@ -33,6 +33,12 @@ Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração i
 
 ![Janela de extração com Área de Trabalho, Downloads, Favorito e Último destino](docs/atalhos-extracao.png)
 
+## Tempo e velocidade
+
+Durante a extração, o rodapé mostra o tempo decorrido, a estimativa de tempo restante e a velocidade em MB/s ou GB/s. No Windows, o ZipForge mede as gravações do processo de extração nos últimos segundos. A estimativa usa o tamanho descompactado dos itens selecionados e pode mudar se a velocidade variar ou se arquivos forem ignorados.
+
+O tempo total inclui a verificação de arquivos protegidos. O tempo gasto digitando a senha fica de fora. Ao concluir, a duração aparece no aviso e permanece no rodapé enquanto o aplicativo estiver aberto, até a próxima extração bem-sucedida.
+
 ## Arquivos com senha
 
 Alguns arquivos ZIP permitem ver os nomes antes de digitar a senha. Nesse caso, **Testar** e **Extrair** pedem a senha quando precisam ler o conteúdo protegido. Isso também vale para uma pasta que contém arquivos protegidos.

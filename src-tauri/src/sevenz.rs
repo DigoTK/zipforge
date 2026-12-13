@@ -19,6 +19,42 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub struct TaskHandle {
     pub children: Vec<Child>,
     pub cancelled: AtomicBool,
+    writing_since: Option<Instant>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtractionSample {
+    write_ms: u64,
+    bytes: Option<u64>,
+}
+
+impl TaskHandle {
+    pub fn extraction_sample(&self) -> Option<ExtractionSample> {
+        let since = self.writing_since?;
+        // For tar pipelines the first child is the writer, not the decompressor.
+        let writer = self.children.first()?;
+        Some(ExtractionSample {
+            write_ms: since.elapsed().as_millis() as u64,
+            bytes: written_bytes(writer),
+        })
+    }
+}
+
+#[cfg(windows)]
+fn written_bytes(child: &Child) -> Option<u64> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::Threading::{GetProcessIoCounters, IO_COUNTERS};
+    let mut io = IO_COUNTERS::default();
+    // SAFETY: Child owns the live handle for the duration of this call and
+    // io is a writable IO_COUNTERS. This reads only the child we launched.
+    let ok = unsafe { GetProcessIoCounters(child.as_raw_handle(), &mut io) };
+    (ok != 0).then_some(io.WriteTransferCount)
+}
+
+#[cfg(not(windows))]
+fn written_bytes(_: &Child) -> Option<u64> {
+    None
 }
 
 #[derive(Clone, Default)]
@@ -65,6 +101,8 @@ pub struct Listing {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskEvent {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dest: Option<PathBuf>,
     pub task_id: u32,
@@ -196,15 +234,8 @@ fn parse_size(s: &str) -> u64 {
 
 fn parse_percent(l: &str) -> Option<u32> {
     let idx = l.find('%')?;
-    let mut digits = String::new();
-    for ch in l[..idx].trim_end().chars().rev() {
-        if ch.is_ascii_digit() {
-            digits.insert(0, ch);
-        } else {
-            break;
-        }
-    }
-    digits.parse::<u32>().ok().filter(|p| *p <= 100)
+    // A filename such as "- backup 95%.zip" is not a progress update.
+    l[..idx].trim().parse::<u32>().ok().filter(|p| *p <= 100)
 }
 
 /// Extracts the file name from a 7-Zip work line. 7-Zip prints the work line in
@@ -589,8 +620,9 @@ fn is_cancelled(tasks: &Arc<Mutex<HashMap<u32, TaskHandle>>>, task_id: u32) -> b
         .unwrap_or(false)
 }
 
-fn register_children(tasks: &Arc<Mutex<HashMap<u32, TaskHandle>>>, task_id: u32, children: Vec<Child>) {
+fn register_children(tasks: &Arc<Mutex<HashMap<u32, TaskHandle>>>, task_id: u32, children: Vec<Child>, writing: bool) {
     if let Some(h) = tasks.lock().unwrap().get_mut(&task_id) {
+        h.writing_since = writing.then(Instant::now);
         h.children = children;
     }
 }
@@ -634,6 +666,7 @@ fn read_progress(
             emit(
                 app,
                 TaskEvent {
+                    duration_ms: None,
                     dest: None,
                     task_id,
                     phase: "progress".into(),
@@ -753,9 +786,11 @@ fn spawn_steps(
         TaskHandle {
             children: Vec::new(),
             cancelled: AtomicBool::new(false),
+            writing_since: None,
         },
     );
     let app2 = app.clone();
+    let started = Instant::now();
     std::thread::spawn(move || {
         let errs: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
         let mut percent: u32 = 0;
@@ -774,6 +809,7 @@ fn spawn_steps(
                 break;
             }
             // Wait for any password verification step before creating a directory.
+            let writing = step.extraction.is_some();
             if let Some(output) = step.extraction {
                 let dest = if output.new_folder {
                     match crate::destination::create_new_folder(&output.dest) {
@@ -814,7 +850,7 @@ fn spawn_steps(
                         .stderr
                         .take()
                         .map(|e| spawn_stderr_reader(e, errs.clone()));
-                    register_children(&tasks, task_id, vec![child]);
+                    register_children(&tasks, task_id, vec![child], writing);
                     if is_cancelled(&tasks, task_id) {
                         for mut c in take_children(&tasks, task_id) {
                             let _ = c.kill();
@@ -882,7 +918,7 @@ fn spawn_steps(
                         .stderr
                         .take()
                         .map(|e| spawn_stderr_reader(e, errs.clone()));
-                    register_children(&tasks, task_id, vec![inner_child, outer_child]);
+                    register_children(&tasks, task_id, vec![inner_child, outer_child], writing);
                     if is_cancelled(&tasks, task_id) {
                         for mut c in take_children(&tasks, task_id) {
                             let _ = c.kill();
@@ -941,6 +977,7 @@ fn spawn_steps(
             emit(
                 &app2,
                 TaskEvent {
+                    duration_ms: Some(started.elapsed().as_millis() as u64),
                     dest: created_folder,
                     task_id,
                     phase: "done".into(),
@@ -962,6 +999,7 @@ fn spawn_steps(
             emit(
                 &app2,
                 TaskEvent {
+                    duration_ms: None,
                     dest: None,
                     task_id,
                     phase: "error".into(),

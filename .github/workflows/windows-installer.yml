@@ -27,7 +27,7 @@ jobs:
       - name: Check destinations, password handling and translations
         shell: pwsh
         run: |
-          node --test tests/passwords.test.mjs tests/destinations.test.mjs
+          node --test tests/passwords.test.mjs tests/destinations.test.mjs tests/extractionStats.test.mjs
           if ($LASTEXITCODE -ne 0) { throw "UI tests failed" }
           rustc --edition 2024 --test src-tauri/src/destination.rs -o "$env:RUNNER_TEMP/destination-test.exe"
           if ($LASTEXITCODE -ne 0) { throw "Destination tests did not compile" }

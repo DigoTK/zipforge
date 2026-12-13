@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import ThemePicker from "./components/ThemePicker";
+import ExtractionStats from "./components/ExtractionStats";
+import { duration, selectedBytes } from "./lib/extractionStats";
 import ArchiveView from "./components/ArchiveView";
 import { CreateDialog, ExtractDialog, PasswordDialog } from "./components/Dialogs";
 import EmptyState from "./components/EmptyState";
@@ -47,6 +49,7 @@ type ReadRequest = { path: string; seq: number } & (
 type Prompt = { request: ReadRequest | { kind: "open"; path: string }; retry: boolean };
 
 interface TaskState {
+  stats?: { started: number; total: number };
   request?: ReadRequest;
   suppliedPassword?: boolean;
   id: number;
@@ -69,6 +72,7 @@ export default function App() {
   const [password, setPassword] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [task, setTask] = useState<TaskState | null>(null);
+  const [lastExtraction, setLastExtraction] = useState<{ name: string; elapsed: number } | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [extractOpen, setExtractOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -120,7 +124,9 @@ export default function App() {
               // Keep the in-memory shortcut even if storage is unavailable.
             }
           }
-          setToast({ ok: true, msg: t("extractDone"), action });
+          const elapsed = ev.durationMs ?? (performance.now() - (cur.stats?.started ?? performance.now()));
+          setLastExtraction({ name: baseName(cur.request?.path ?? ""), elapsed });
+          setToast({ ok: true, msg: t("extractDone") + "\n" + t("totalTime") + " " + duration(elapsed, true), action });
         } else if (cur.kind === "create") setToast({ ok: true, msg: t("createDone"), action });
         else setToast({ ok: true, msg: t("testDone") });
       } else {
@@ -292,6 +298,9 @@ export default function App() {
     const id = nextId.current++;
     const pending: TaskState = {
       id, kind: request.kind, request, suppliedPassword: !!pw, percent: 0,
+      stats: request.kind === "extract" ? {
+        total: selectedBytes(listing.entries, entries), started: performance.now(),
+      } : undefined,
       label: t(request.kind === "extract" ? "extracting" : "testing"),
       dest: request.kind === "extract" ? request.dest : undefined,
     };
@@ -399,7 +408,8 @@ export default function App() {
         )}
       </main>
 
-      <footer className="flex h-10 shrink-0 items-center gap-3 border-t border-zinc-200 px-4 text-xs dark:border-zinc-800">
+      <footer className="shrink-0 border-t border-zinc-200 px-5 text-xs dark:border-zinc-800">
+        <div className="flex h-10 items-center gap-3">
         {task ? (
           <>
             <span className="max-w-[38%] truncate font-medium text-zinc-600 dark:text-zinc-300">
@@ -418,10 +428,27 @@ export default function App() {
             </button>
           </>
         ) : (
-          <span className="text-zinc-400">
-            {t("ready")}
-            {version ? ` · v${version}` : ""}
-          </span>
+          <>
+            <span className="shrink-0 text-zinc-400">
+              {t("ready")}{version ? ` · v${version}` : ""}
+            </span>
+            {lastExtraction && (
+              <div className="ml-auto flex min-w-0 items-center gap-2">
+                <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
+                <span className="truncate text-zinc-500" title={lastExtraction.name}>
+                  {t("lastExtraction")} · {lastExtraction.name}
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">{t("totalTime")} {duration(lastExtraction.elapsed, true)}</span>
+              </div>
+            )}
+          </>
+        )}
+        </div>
+        {task?.stats && (
+          <div className="pb-3">
+            <ExtractionStats key={task.id} id={task.id} {...task.stats} percent={task.percent}
+              protectedArchive={!!task.suppliedPassword} lang={lang} t={t} />
+          </div>
         )}
       </footer>
 

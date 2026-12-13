@@ -213,6 +213,11 @@ async fn test_archive(
 }
 
 #[tauri::command]
+fn extraction_sample(tasks: State<'_, Tasks>, task_id: u32) -> Option<sevenz::ExtractionSample> {
+    tasks.0.lock().ok()?.get(&task_id)?.extraction_sample()
+}
+
+#[tauri::command]
 async fn cancel_task(tasks: State<'_, Tasks>, task_id: u32) -> Result<(), String> {
     let mut map = tasks.0.lock().unwrap();
     if let Some(h) = map.get_mut(&task_id) {
@@ -246,6 +251,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_archive,
             extract_archive,
+            extraction_sample,
             create_archive,
             test_archive,
             cancel_task,
