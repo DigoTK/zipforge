@@ -1021,6 +1021,7 @@ pub fn extract_archive(
     task_id: u32,
     path: &str,
     dest: &str,
+    single_file: bool,
     new_folder: bool,
     password: Option<&str>,
     overwrite: Option<&str>,
@@ -1037,11 +1038,15 @@ pub fn extract_archive(
         archive: None,
         entries: entries.unwrap_or_default(),
     };
+    // Match by full internal path, even when two directories contain the
+    // same basename. Only the output layout changes for a selected file.
+    let (command, filters) = crate::destination::extraction_mode(single_file, &output.entries);
     if compressed_tar(path) {
         let outer = decompress_cmd(app, path)?;
         let mut inner = base_cmd(app)?;
         inner
-            .arg("x")
+            .arg(command)
+            .args(filters)
             .arg("-y")
             .arg("-sccUTF-8")
             .arg("-bsp1")
@@ -1056,7 +1061,7 @@ pub fn extract_archive(
     let mut c = base_cmd(app)?;
     // `-bb1` makes 7-Zip name every finished file; without it the console only
     // repaints the percentage line and the status bar stays anonymous.
-    c.arg("x").arg("-y").arg("-sccUTF-8").arg("-bsp1").arg("-bb1");
+    c.arg(command).args(filters).arg("-y").arg("-sccUTF-8").arg("-bsp1").arg("-bb1");
     if path.to_ascii_lowercase().ends_with(".7z") {
         c.arg("-mmt=on");
     }
@@ -1067,7 +1072,7 @@ pub fn extract_archive(
         c.arg(format!("-p{p}"));
         // Check precisely the selected entries before extraction can overwrite a file.
         let mut verify = base_cmd(app)?;
-        verify.args(["t", "-y", "-sccUTF-8", "-bsp1", "-bb1"])
+        verify.arg("t").args(filters).args(["-y", "-sccUTF-8", "-bsp1", "-bb1"])
             .arg(format!("-p{p}")).arg("--").arg(path).args(&output.entries);
         steps.push(Step::covered(verify, 0, 50));
     }

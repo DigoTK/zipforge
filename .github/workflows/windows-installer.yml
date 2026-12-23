@@ -68,6 +68,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Encrypted ZIP verification failed" }
           & $seven x "-p$secret" "-o$out/protected" -y -- $protected
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash $sample).Hash -ne (Get-FileHash "$out/protected/exemplo.txt").Hash) { throw "Encrypted ZIP extraction failed" }
+          Push-Location $env:RUNNER_TEMP
+          try {
+            New-Item -ItemType Directory -Path 'nested/one/two','nested/other' | Out-Null
+            Copy-Item $sample 'nested/one/two/example.txt'
+            Set-Content 'nested/other/example.txt' 'Different file'
+            & $seven a -tzip nested.zip nested
+            if ($LASTEXITCODE -ne 0) { throw "Nested archive creation failed" }
+            & $seven e -spd -ssc -y -osingle -- nested.zip 'nested\one\two\example.txt'
+            if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem single -Force).Count -ne 1 -or
+                (Get-FileHash $sample).Hash -ne (Get-FileHash single/example.txt).Hash) {
+              throw "Single file extraction did not preserve the requested file"
+            }
+          } finally { Pop-Location }
           $result = New-Item -ItemType Directory -Path 'installer'
           $name = "ZipForge-$version-Windows-x64-Setup.exe"
           Copy-Item -LiteralPath $setup[0].FullName -Destination "$result/$name"

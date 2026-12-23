@@ -2,6 +2,16 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+/// Use literal, case-sensitive matching for an individual file. Preserve paths
+/// when extracting a folder, multiple entries, or the entire archive.
+pub fn extraction_mode(single_file: bool, entries: &[String]) -> (&'static str, &'static [&'static str]) {
+    if single_file && entries.len() == 1 {
+        ("e", &["-spd", "-ssc"])
+    } else {
+        ("x", &[])
+    }
+}
+
 /// Reserve the folder atomically. Never merge a shortcut extraction into an
 /// existing directory, including one just created by a concurrent extraction.
 pub fn create_new_folder(requested: &Path) -> io::Result<PathBuf> {
@@ -27,6 +37,17 @@ pub fn create_new_folder(requested: &Path) -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_single_file_uses_flat_extraction() {
+        let paths = ["folder/file.txt".to_owned(), "other/file.txt".to_owned()];
+        let (cmd, filters) = extraction_mode(true, &paths[..1]);
+        assert_eq!(cmd, "e");
+        assert_eq!(filters, &["-spd", "-ssc"]);
+        assert_eq!(extraction_mode(false, &["folder".to_owned()]).0, "x");
+        assert_eq!(extraction_mode(true, &paths).0, "x");
+        assert_eq!(extraction_mode(true, &[]).0, "x");
+    }
 
     #[test]
     fn creates_unique_directories_without_disturbing_files() {

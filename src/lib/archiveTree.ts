@@ -1,5 +1,11 @@
 import type { ArchiveEntry } from "../types";
 
+// A single selected path can also represent an implicit directory. Only a
+// matching file record should lose its parent directories on extraction.
+export function isSingleFile(entries: ArchiveEntry[], selected: string[]): boolean {
+  return selected.length === 1 && entries.some(e => e.name === selected[0] && !e.isDir);
+}
+
 export type Directory = {
   label: string;
   parent?: Directory;

@@ -33,6 +33,7 @@ import {
 } from "./lib/api";
 import { dirName, joinPath, stemName, baseName } from "./lib/format";
 import { needsPassword, passwordError } from "./lib/protection";
+import { isSingleFile } from "./lib/archiveTree";
 import { mensagem } from "./lib/mensagem";
 import { useI18n } from "./lib/i18n";
 import type { Listing, TaskEvent } from "./types";
@@ -309,6 +310,7 @@ export default function App() {
     try {
       if (request.kind === "extract") {
         await extractArchive(id, request.path, request.dest, {
+          singleFile: isSingleFile(listing.entries, entries),
           password: pw, overwrite: request.overwrite, entries: entries.length ? entries : undefined, newFolder: request.newFolder,
         });
       } else {

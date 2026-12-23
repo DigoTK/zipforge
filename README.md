@@ -22,6 +22,8 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 
 Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração inclui todo o conteúdo do arquivo compactado, inclusive as subpastas ocultas.
 
+Se você marcar **um único arquivo**, ele vai direto para a pasta de destino, sem recriar as pastas internas. Por exemplo, ao escolher **Y** como destino de **A\B\foto.jpg**, o resultado será **Y\foto.jpg**. Ao selecionar uma pasta, vários itens ou todo o conteúdo, o ZipForge preserva a estrutura interna.
+
 **Área de Trabalho**, **Downloads** e **Favorito** criam uma pasta com o nome do arquivo, sem a extensão. Por exemplo, ao extrair **Fotos.zip** em Downloads, o conteúdo fica em **Downloads\Fotos**. Se esse nome já estiver em uso, o ZipForge cria **Fotos (2)**, **Fotos (3)** e assim por diante. Isso também vale ao clicar em **Iniciar** com o destino favorito preenchido automaticamente.
 
 - **Área de Trabalho** e **Downloads** usam as pastas que o sistema informa para o usuário atual, inclusive em outra unidade. Um clique inicia a extração. Se o sistema não informar o caminho, o atalho exibe reticências e abre o seletor de pastas. Nesse caso, escolha o destino e clique em **Iniciar**.

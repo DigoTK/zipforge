@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Listing, TaskEvent } from "../types";
 
 export interface ExtractOpts {
+  singleFile?: boolean;
   newFolder?: boolean;
   password?: string;
   overwrite?: "overwrite" | "skip" | "rename";
@@ -25,6 +26,7 @@ export function extractArchive(taskId: number, path: string, dest: string, opts:
     taskId,
     path,
     dest,
+    singleFile: opts.singleFile ?? false,
     newFolder: opts.newFolder ?? false,
     password: opts.password ?? null,
     overwrite: opts.overwrite ?? null,
