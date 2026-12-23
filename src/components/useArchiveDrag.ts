@@ -25,7 +25,7 @@ export function useArchiveDrag(rows: ArchiveEntry[], rowHeight: number, selected
     const right = left + box.clientWidth;
     if (event.clientX >= right || event.clientY < top) return;
     const row = target.closest<HTMLElement>("[data-entry]");
-    const name = target.closest("[data-select-strip]") ? undefined : row?.dataset.entry;
+    const name = row?.dataset.entry;
     const original = [...selected];
     const names = name && !selected.has(name) ? [name] : original;
     const additive = event.ctrlKey || event.metaKey;
@@ -120,7 +120,7 @@ export function useArchiveDrag(rows: ArchiveEntry[], rowHeight: number, selected
     window.addEventListener("blur", cancel);
   };
   const onClickCapture = (e: React.MouseEvent) => {
-    if ((suppress.current && e.detail > 0) || (e.target as HTMLElement).closest("[data-select-strip]")) {
+    if (suppress.current && e.detail > 0) {
       e.preventDefault();
       e.stopPropagation();
     }

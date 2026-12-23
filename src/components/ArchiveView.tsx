@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -156,12 +156,32 @@ export default function ArchiveView(props: {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
   };
 
+  const selectAll = useCallback(() => {
+    onSetSelection([...selected, ...filtered.filter(e => !selected.has(e.name)).map(e => e.name)]);
+  }, [filtered, selected, onSetSelection]);
+
+  useEffect(() => {
+    if (busy) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || !event.ctrlKey || event.altKey ||
+          event.shiftKey || event.metaKey || event.key.toLowerCase() !== "a") return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable ||
+          target.closest('input:not([type="checkbox"]), textarea, select, [role="textbox"]'))) return;
+      if (document.querySelector('[aria-modal="true"], :popover-open')) return;
+      event.preventDefault();
+      if (!event.repeat && total && !allChecked) selectAll();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, total, allChecked, selectAll]);
+
   const toggleAll = () => {
     if (allChecked) {
       const shownSet = new Set(filtered.map((e) => e.name));
       onSetSelection([...selected].filter((n) => !shownSet.has(n)));
     } else {
-      onSetSelection([...new Set([...selected, ...filtered.map((e) => e.name)])]);
+      selectAll();
     }
   };
 
@@ -256,30 +276,31 @@ export default function ArchiveView(props: {
         className="archive-list card mt-3 min-h-0 flex-1 overflow-auto">
         <table className="table-fixed border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-white/95 text-left text-xs text-zinc-500 backdrop-blur dark:bg-zinc-900/95">
-              <th className="w-16 border-b border-zinc-200 pl-10 py-2 dark:border-zinc-800">
+            <tr className="text-left text-xs text-zinc-500">
+              <th className="w-8 py-2 text-center">
                 <input
                   type="checkbox"
                   className="accent-indigo-600"
                   checked={allChecked}
                   onChange={toggleAll}
-                  title={t("selectAll")}
+                  title={t("selectAll") + " (Ctrl+A)"}
+                  aria-keyshortcuts="Control+A"
                 />
               </th>
-              <th className="border-b border-zinc-200 px-2 py-2 dark:border-zinc-800">
+              <th className="px-2 py-2">
                 <button className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100" onClick={() => clickSort("name")}>
                   {t("colName")}
                   {sortIcon("name")}
                 </button>
               </th>
-              <th className="w-24 border-b border-zinc-200 px-2 py-2 text-right dark:border-zinc-800">
+              <th className="w-24 px-2 py-2 text-right">
                 <button className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100" onClick={() => clickSort("size")}>
                   {t("colSize")}
                   {sortIcon("size")}
                 </button>
               </th>
-              <th className="w-28 border-b border-zinc-200 px-2 py-2 text-right dark:border-zinc-800">{t("colPacked")}</th>
-              <th className="w-36 border-b border-zinc-200 px-2 py-2 dark:border-zinc-800">
+              <th className="w-28 px-2 py-2 text-right">{t("colPacked")}</th>
+              <th className="w-36 px-2 py-2">
                 <button className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100" onClick={() => clickSort("modified")}>
                   {t("colModified")}
                   {sortIcon("modified")}
@@ -304,13 +325,12 @@ export default function ArchiveView(props: {
                   data-entry={e.name}
                   onClick={() => folder ? navigate(folder) : onToggle(e.name)}
                   style={{ height: ROW_H }}
-                  className={`cursor-default ${isSel ? "selected-row" : "hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"}`}
+                  className={isSel ? "selected-row" : undefined}
                 >
-                  <td className="relative border-b border-zinc-100 pl-10 py-1.5 dark:border-zinc-800/60">
-                    <span data-select-strip="" className="select-strip" title={t("boxSelect")} />
+                  <td className="py-1.5 text-center">
                     <input type="checkbox" className="accent-indigo-600" checked={isSel} onClick={(ev) => ev.stopPropagation()} onChange={() => onToggle(e.name)} aria-label={label} />
                   </td>
-                  <td className="border-b border-zinc-100 px-2 py-1.5 dark:border-zinc-800/60">
+                  <td className="px-2 py-1.5">
                     <div className="flex min-w-0 items-center gap-2">
                       <Icon size={15} className={`shrink-0 ${cls}`} />
                       <span className="truncate" title={e.name}>
@@ -319,13 +339,13 @@ export default function ArchiveView(props: {
                       {e.encrypted && <Lock size={11} className="shrink-0 text-amber-500" />}
                     </div>
                   </td>
-                  <td className="border-b border-zinc-100 px-2 py-1.5 text-right tabular-nums dark:border-zinc-800/60">
+                  <td className="px-2 py-1.5 text-right tabular-nums">
                     {e.isDir ? "" : fmtBytes(e.size, lang)}
                   </td>
-                  <td className="border-b border-zinc-100 px-2 py-1.5 text-right tabular-nums text-zinc-400 dark:border-zinc-800/60">
+                  <td className="px-2 py-1.5 text-right tabular-nums text-zinc-400">
                     {e.isDir || !e.packedSize ? "" : fmtBytes(e.packedSize, lang)}
                   </td>
-                  <td className="border-b border-zinc-100 px-2 py-1.5 text-xs text-zinc-400 dark:border-zinc-800/60">{fmtDate(e.modified, lang)}</td>
+                  <td className="px-2 py-1.5 text-xs text-zinc-400">{fmtDate(e.modified, lang)}</td>
                 </tr>
               );
             })}

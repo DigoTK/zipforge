@@ -15,12 +15,13 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 | Explorar o arquivo | Clique em uma pasta para entrar. Use a seta para cima ao lado do caminho ou clique no nome de uma pasta anterior para voltar. |
 | Ver apenas os arquivos do nível atual | Clique em **Ocultar pastas**. Clique em **Pastas** para exibi-las novamente. Ao entrar em outra pasta, elas voltam a aparecer. |
 | Encontrar um item em qualquer subpasta | Digite na busca. Os resultados mostram o caminho completo de cada item. |
+| Selecionar tudo | Pressione **Ctrl+A** na lista para marcar todos os itens da pasta ou da busca, inclusive os que estão fora da tela. Dentro de um campo de texto, o atalho seleciona o texto. |
 | Mudar as cores | Abra **Tema**. Combine **Claro**, **Escuro** ou **Preto** com **Roxo**, **Verde** ou **Vermelho**. O aplicativo salva as escolhas. |
 | Trocar o idioma | Clique em **PT-BR**, **EN** ou **TR** no canto superior direito. |
 
 ## Seleção e extração com o mouse
 
-Arraste pela **área livre à direita**, pela faixa à esquerda das caixas de seleção ou pelo espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
+Arraste pela **área livre à direita** ou pelo espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
 
 No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. A extração começa sem abrir o seletor de pastas. Se o destino não for reconhecido, a seleção é mantida. Tente soltar em uma área vazia da pasta ou use **Extrair**.
 

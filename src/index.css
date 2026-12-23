@@ -110,23 +110,35 @@ textarea {
 .brand { background: linear-gradient(140deg, var(--color-indigo-600), var(--end)); }
 .text-indigo-500, .dark .dark\:text-indigo-300 { color: var(--ink); }
 .border-indigo-400 { border-color: var(--ink); }
-.selected-row { background: color-mix(in srgb, var(--ink) 15%, transparent); }
-.selected-row td:first-child { box-shadow: inset 3px 0 var(--ink); }
 /* Keep the selection area outside the rows, including while scrolling. */
-.archive-list { cursor: crosshair; }
+.archive-list { container-type: inline-size; cursor: crosshair; }
 .archive-list > table {
+  margin-left: 6px;
   width: min(840px, calc(100% - 72px), max(750px, 78%));
   cursor: default;
 }
-.select-strip {
+/* A single header divider spans the full panel, including its empty side. */
+.archive-list thead::after {
+  content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 30px;
-  border-right: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  inset: 0 auto 0 -6px;
+  width: 100cqw;
+  z-index: -1;
+  background: white;
+  border-bottom: 1px solid var(--color-zinc-200);
 }
-.select-strip:hover { background: var(--soft); }
-.select-strip, .drag-select * { cursor: crosshair !important; }
+.dark .archive-list thead::after {
+  background: var(--color-zinc-900);
+  border-color: var(--color-zinc-800);
+}
+.archive-list input { vertical-align: middle; cursor: pointer; }
+[data-entry]:hover td { background: var(--soft); }
+[data-entry].selected-row td { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+[data-entry] td:first-child { border-radius: 7px 0 0 7px; }
+[data-entry] td:last-child { border-radius: 0 7px 7px 0; }
+.selected-row + .selected-row td { border-top-left-radius: 0; border-top-right-radius: 0; }
+.selected-row:has(+ .selected-row) td { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.drag-select * { cursor: crosshair !important; }
 .drag-copy * { cursor: copy !important; }
 .selection-box, .drag-badge {
   position: fixed;
@@ -161,7 +173,6 @@ button:enabled { cursor: pointer; }
   box-shadow: inset 0 0 0 1px var(--color-zinc-800);
 }
 [data-mode="black"] .btn-soft:hover { box-shadow: inset 0 0 0 1px var(--ink); }
-[data-mode="black"] thead tr { background: black; }
 
 #themes {
   position: fixed;
