@@ -365,14 +365,12 @@ export default function App() {
     const seq = openSeq.current;
     setResolvingDrop(true);
     try {
-      let dest = await explorerDestination().catch(() => null);
+      const dest = await explorerDestination().catch(() => null);
       if (seq !== openSeq.current || taskRef.current) return;
       if (typeof dest !== "string" || !dest) {
-        const folder = await openDialog({ directory: true, title: t("chooseDropFolder") });
-        if (typeof folder !== "string" || !folder) return;
-        dest = folder;
+        setToast({ ok: false, msg: t("dropUnavailable") });
+        return;
       }
-      if (seq !== openSeq.current || taskRef.current) return;
       await runRead({ kind: "extract", path: listing.info.path, seq, dest,
         overwrite: "ask", entries, newFolder: false }, password ?? undefined);
     } catch (e) {

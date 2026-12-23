@@ -253,8 +253,8 @@ export default function ArchiveView(props: {
       )}
 
       <div ref={bodyRef} onScroll={onScroll} onPointerDown={onPointerDown} onClickCapture={onClickCapture}
-        className="card mt-3 min-h-0 flex-1 overflow-auto">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
+        className="archive-list card mt-3 min-h-0 flex-1 overflow-auto">
+        <table className="table-fixed border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="bg-white/95 text-left text-xs text-zinc-500 backdrop-blur dark:bg-zinc-900/95">
               <th className="w-16 border-b border-zinc-200 pl-10 py-2 dark:border-zinc-800">

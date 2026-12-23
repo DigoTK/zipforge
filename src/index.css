@@ -112,6 +112,12 @@ textarea {
 .border-indigo-400 { border-color: var(--ink); }
 .selected-row { background: color-mix(in srgb, var(--ink) 15%, transparent); }
 .selected-row td:first-child { box-shadow: inset 3px 0 var(--ink); }
+/* Keep the selection area outside the rows, including while scrolling. */
+.archive-list { cursor: crosshair; }
+.archive-list > table {
+  width: min(840px, calc(100% - 72px), max(750px, 78%));
+  cursor: default;
+}
 .select-strip {
   position: absolute;
   inset: 0 auto 0 0;

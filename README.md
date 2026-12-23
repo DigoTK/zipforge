@@ -20,9 +20,9 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 
 ## Seleção e extração com o mouse
 
-Arraste pela **faixa à esquerda das caixas de seleção** ou comece no espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
+Arraste pela **área livre à direita**, pela faixa à esquerda das caixas de seleção ou pelo espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
 
-No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. Se o destino não puder ser identificado, escolha a pasta na janela que aparecer ou clique em **Cancelar**.
+No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. A extração começa sem abrir o seletor de pastas. Se o destino não for reconhecido, a seleção é mantida. Tente soltar em uma área vazia da pasta ou use **Extrair**.
 
 ## Extração rápida
 
