@@ -811,7 +811,7 @@ fn spawn_steps(
             // Wait for any password verification step before creating a directory.
             let writing = step.extraction.is_some();
             if let Some(output) = step.extraction {
-                let dest = if output.new_folder {
+                let dest = if output.new_folder && !output.dest.is_dir() {
                     match crate::destination::create_new_folder(&output.dest) {
                         Ok(path) => {
                             created_folder = Some(path.clone());
@@ -1015,6 +1015,12 @@ fn spawn_steps(
 
 // ---------- operations ----------
 
+#[derive(serde::Deserialize)]
+pub struct Decisions {
+    overwrite: Vec<String>,
+    rename: Vec<String>,
+}
+
 pub fn extract_archive(
     app: &AppHandle,
     tasks: Arc<Mutex<HashMap<u32, TaskHandle>>>,
@@ -1025,60 +1031,70 @@ pub fn extract_archive(
     new_folder: bool,
     password: Option<&str>,
     overwrite: Option<&str>,
+    decisions: Option<Decisions>,
     entries: Option<Vec<String>>,
 ) -> Result<(), String> {
     let ow = match overwrite {
-        Some("skip") => "-aos",
+        Some("overwrite") => "-aoa",
         Some("rename") => "-aou",
-        _ => "-aoa",
+        _ => "-aos",
     };
-    let mut output = Extraction {
-        dest: PathBuf::from(dest),
-        new_folder,
-        archive: None,
-        entries: entries.unwrap_or_default(),
-    };
-    // Match by full internal path, even when two directories contain the
-    // same basename. Only the output layout changes for a selected file.
-    let (command, filters) = crate::destination::extraction_mode(single_file, &output.entries);
-    if compressed_tar(path) {
-        let outer = decompress_cmd(app, path)?;
-        let mut inner = base_cmd(app)?;
-        inner
-            .arg(command)
-            .args(filters)
-            .arg("-y")
-            .arg("-sccUTF-8")
-            .arg("-bsp1")
-            .arg("-bb1")
-            .arg(ow)
-            .arg("-si")
-            .arg("-ttar");
-        let mut step = Step::piped(outer, inner);
-        step.extraction = Some(output);
-        return spawn_steps(app, tasks, task_id, vec![step], None);
-    }
-    let mut c = base_cmd(app)?;
-    // `-bb1` makes 7-Zip name every finished file; without it the console only
-    // repaints the percentage line and the status bar stays anonymous.
-    c.arg(command).args(filters).arg("-y").arg("-sccUTF-8").arg("-bsp1").arg("-bb1");
-    if path.to_ascii_lowercase().ends_with(".7z") {
-        c.arg("-mmt=on");
-    }
-    c.arg(ow);
-    output.archive = Some(path.to_owned());
+    let entries = entries.unwrap_or_default();
+    let (command, filters) = crate::destination::extraction_mode(single_file, &entries);
+    let piped = compressed_tar(path);
+    let password = password.filter(|p| !p.is_empty() && !piped);
     let mut steps = Vec::new();
-    if let Some(p) = password.filter(|p| !p.is_empty()) {
-        c.arg(format!("-p{p}"));
-        // Check precisely the selected entries before extraction can overwrite a file.
+    if let Some(p) = password {
         let mut verify = base_cmd(app)?;
         verify.arg("t").args(filters).args(["-y", "-sccUTF-8", "-bsp1", "-bb1"])
-            .arg(format!("-p{p}")).arg("--").arg(path).args(&output.entries);
+            .arg(format!("-p{p}")).arg("--").arg(path).args(&entries);
         steps.push(Step::covered(verify, 0, 50));
     }
-    let mut step = Step::covered(c, if steps.is_empty() { 0 } else { 50 }, 100);
-    step.extraction = Some(output);
-    steps.push(step);
+    // With mixed decisions, skip existing files first. Only exact approved
+    // names are passed to the following replace and rename commands.
+    let mut passes = vec![(ow, entries)];
+    if let Some(decisions) = decisions {
+        for (mode, paths) in [("-aoa", decisions.overwrite), ("-aou", decisions.rename)] {
+            let mut batch = Vec::new();
+            let mut used = 0;
+            for name in paths {
+                let cost = name.encode_utf16().count() + 4;
+                if used + cost > 24000 && !batch.is_empty() {
+                    passes.push((mode, std::mem::take(&mut batch)));
+                    used = 0;
+                }
+                used += cost;
+                batch.push(name);
+            }
+            if !batch.is_empty() { passes.push((mode, batch)); }
+        }
+    }
+    let start = if steps.is_empty() { 0 } else { 50 };
+    let count = passes.len() as u32;
+    let progress = |i: u32| start + (100 - start) * i / count;
+    for (i, (mode, names)) in passes.into_iter().enumerate() {
+        let mut c = base_cmd(app)?;
+        c.arg(command);
+        if i == 0 { c.args(filters); } else { c.args(["-spd", "-ssc"]); }
+        c.args(["-y", "-sccUTF-8", "-bsp1", "-bb1", mode]);
+        let mut step = if piped {
+            c.args(["-si", "-ttar"]);
+            Step::piped(decompress_cmd(app, path)?, c)
+        } else {
+            if path.to_ascii_lowercase().ends_with(".7z") { c.arg("-mmt=on"); }
+            if let Some(p) = password { c.arg(format!("-p{p}")); }
+            Step::single(c)
+        };
+        step.lo = progress(i as u32);
+        step.hi = progress(i as u32 + 1);
+        step.extraction = Some(Extraction {
+            dest: PathBuf::from(dest),
+            new_folder: i == 0 && new_folder,
+            archive: (!piped).then(|| path.to_owned()),
+            entries: names,
+        });
+        steps.push(step);
+    }
     spawn_steps(app, tasks, task_id, steps, None)
 }
 

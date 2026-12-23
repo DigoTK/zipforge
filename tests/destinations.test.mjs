@@ -2,6 +2,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { joinPath, stemName } from "../src/lib/format.ts";
 import { isSingleFile } from "../src/lib/archiveTree.ts";
+import { resolveConflicts } from "../src/lib/conflicts.ts";
+import { selectedFiles } from "../src/lib/extractionStats.ts";
+
+test("only selected files, including empty files, can generate a prompt", () => {
+  const list = [{name:"a", isDir:true}, {name:"a/empty", size:0}, {name:"ab/file", size:3}];
+  assert.deepEqual(selectedFiles(list, ["a"]), [list[1]]);
+});
+
+test("apply to remaining conflicts preserves individual choices and resets next time", () => {
+  const names = ["a", "b", "c", "d"];
+  assert.deepEqual(resolveConflicts(names, ["rename", "skip", "overwrite"]), {
+    overwrite: "skip", decisions: { rename: ["a"], overwrite: ["c", "d"] },
+  });
+  assert.deepEqual(resolveConflicts(names, ["skip", "rename"]), {
+    overwrite: "skip", decisions: { rename: ["b", "c", "d"], overwrite: [] },
+  });
+  for (const action of ["skip", "rename", "overwrite"]) {
+    assert.deepEqual(resolveConflicts(names, [action]), {overwrite: action});
+  }
+});
 
 test("only one selected file loses its parent folders, including a file found by search", () => {
   const first = "pasta 1\\pasta 2\\pasta 3\\arquivo X.txt";

@@ -13,15 +13,17 @@ import {
 } from "lucide-react";
 import ThemePicker from "./components/ThemePicker";
 import ExtractionStats from "./components/ExtractionStats";
-import { duration, selectedBytes } from "./lib/extractionStats";
+import { duration, selectedBytes, selectedFiles } from "./lib/extractionStats";
+import type { ExistingPolicy, Decisions } from "./lib/conflicts";
 import ArchiveView from "./components/ArchiveView";
-import { CreateDialog, ExtractDialog, PasswordDialog } from "./components/Dialogs";
+import { ConflictDialog, CreateDialog, ExtractDialog, PasswordDialog } from "./components/Dialogs";
 import EmptyState from "./components/EmptyState";
 import {
   appVersion,
   cancelTask,
   createArchive,
   explorerDestination,
+  existingFiles,
   extractArchive,
   listArchive,
   onStartupArgs,
@@ -46,7 +48,7 @@ const ARCH_EXTS = [
 
 type ReadRequest = { path: string; seq: number } & (
   | { kind: "test" }
-  | { kind: "extract"; dest: string; overwrite: "overwrite" | "skip" | "rename"; entries: string[]; newFolder: boolean }
+  | { kind: "extract"; dest: string; overwrite: ExistingPolicy; entries: string[]; newFolder: boolean; decisions?: Decisions }
 );
 type Prompt = { request: ReadRequest | { kind: "open"; path: string }; retry: boolean };
 
@@ -86,6 +88,10 @@ export default function App() {
   const [extractDest, setExtractDest] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [resolvingDrop, setResolvingDrop] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [conflict, setConflict] = useState<{
+    request: Extract<ReadRequest, { kind: "extract" }>; names: string[]; singleFile: boolean;
+  } | null>(null);
   const [openMs, setOpenMs] = useState(0);
 
   const taskRef = useRef<TaskState | null>(null);
@@ -149,6 +155,7 @@ export default function App() {
 
   const openPath = useCallback(async (p: string, pw?: string) => {
     const seq = ++openSeq.current;
+    setConflict(null);
     setPrompt(null);
     setToast(null);
     setOpening(p);
@@ -298,6 +305,27 @@ export default function App() {
       setPrompt({ request, retry: false });
       return;
     }
+    if (request.kind === "extract" && request.overwrite === "ask") {
+      setChecking(true);
+      try {
+        const singleFile = isSingleFile(listing.entries, entries);
+        const files = selectedFiles(listing.entries, entries).map(entry => entry.name);
+        const names = await existingFiles(request.dest, files, singleFile);
+        if (request.seq !== openSeq.current || taskRef.current) return;
+        if (names.length) {
+          setConflict({ request, names, singleFile });
+          return;
+        }
+        // If another program creates a file between this check and extraction,
+        // do not silently overwrite it.
+        request = { ...request, overwrite: "skip" };
+      } catch (e) {
+        setToast({ ok: false, msg: String(e) });
+        return;
+      } finally {
+        setChecking(false);
+      }
+    }
     const id = nextId.current++;
     const pending: TaskState = {
       id, kind: request.kind, request, suppliedPassword: !!pw, percent: 0,
@@ -312,7 +340,7 @@ export default function App() {
     try {
       if (request.kind === "extract") {
         await extractArchive(id, request.path, request.dest, {
-          singleFile: isSingleFile(listing.entries, entries),
+          singleFile: isSingleFile(listing.entries, entries), decisions: request.decisions,
           password: pw, overwrite: request.overwrite, entries: entries.length ? entries : undefined, newFolder: request.newFolder,
         });
       } else {
@@ -325,7 +353,7 @@ export default function App() {
     }
   };
 
-  const startExtract = (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[], newFolder: boolean) => {
+  const startExtract = (dest: string, overwrite: ExistingPolicy, entries: string[], newFolder: boolean) => {
     if (!listing) return;
     setExtractOpen(false);
     setExtractDest(null);
@@ -346,7 +374,7 @@ export default function App() {
       }
       if (seq !== openSeq.current || taskRef.current) return;
       await runRead({ kind: "extract", path: listing.info.path, seq, dest,
-        overwrite: "rename", entries, newFolder: false }, password ?? undefined);
+        overwrite: "ask", entries, newFolder: false }, password ?? undefined);
     } catch (e) {
       setToast({ ok: false, msg: String(e) });
     } finally {
@@ -415,7 +443,7 @@ export default function App() {
             onExtract={() => setExtractOpen(true)}
             onDropSelection={names => void dropSelection(names)}
             onTest={runTest}
-            busy={!!task || resolvingDrop}
+            busy={!!task || resolvingDrop || checking}
           />
         ) : (
           <EmptyState t={t} onOpen={pickOpen} onCreate={() => setCreateOpen(true)} />
@@ -457,7 +485,7 @@ export default function App() {
         ) : (
           <>
             <span className="shrink-0 text-zinc-400">
-              {t("ready")}{version ? ` · v${version}` : ""}
+              {checking ? t("checkingFiles") : t("ready")}{version ? ` · v${version}` : ""}
             </span>
             {lastExtraction && (
               <div className="ml-auto flex min-w-0 items-center gap-2">
@@ -504,6 +532,15 @@ export default function App() {
         }}
         onStart={startCreate}
       />
+      {conflict && (
+        <ConflictDialog t={t} dest={conflict.request.dest} names={conflict.names} singleFile={conflict.singleFile}
+          onClose={() => setConflict(null)}
+          onResolve={result => {
+            setConflict(null);
+            void runRead({ ...conflict.request, ...result }, password ?? undefined);
+          }}
+        />
+      )}
       <PasswordDialog
         open={!!prompt}
         retry={prompt?.retry}

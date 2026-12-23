@@ -181,6 +181,14 @@ async fn list_archive(
 }
 
 #[tauri::command]
+async fn existing_files(dest: String, names: Vec<String>, single_file: bool) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        destination::existing_files(std::path::Path::new(&dest), names, single_file)
+            .map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn extract_archive(
     app: tauri::AppHandle,
     tasks: State<'_, Tasks>,
@@ -191,6 +199,7 @@ async fn extract_archive(
     new_folder: bool,
     password: Option<String>,
     overwrite: Option<String>,
+    decisions: Option<sevenz::Decisions>,
     entries: Option<Vec<String>>,
 ) -> Result<(), String> {
     sevenz::extract_archive(
@@ -203,6 +212,7 @@ async fn extract_archive(
         new_folder,
         password.as_deref(),
         overwrite.as_deref(),
+        decisions,
         entries,
     )
 }
@@ -283,6 +293,7 @@ pub fn run() {
             list_archive,
             explorer_destination,
             extract_archive,
+            existing_files,
             extraction_sample,
             create_archive,
             test_archive,

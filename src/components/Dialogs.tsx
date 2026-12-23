@@ -6,6 +6,7 @@ import Modal from "./Modal";
 import type { CreateOpts } from "../lib/api";
 import { baseName, defaultOutputName, dirName, joinPath, stemName } from "../lib/format";
 import type { Listing } from "../types";
+import { resolveConflicts, type Action, type ExistingPolicy } from "../lib/conflicts";
 
 type T = (k: string, vars?: Record<string, string | number>) => string;
 
@@ -17,7 +18,7 @@ export function ExtractDialog(props: {
   initialDest?: string | null;
   lastDest: string;
   onClose: () => void;
-  onStart: (dest: string, overwrite: "overwrite" | "skip" | "rename", entries: string[], newFolder: boolean) => void;
+  onStart: (dest: string, overwrite: ExistingPolicy, entries: string[], newFolder: boolean) => void;
 }) {
   const { open, t, listing, selected, initialDest, lastDest, onClose, onStart } = props;
   const input = useRef<HTMLInputElement>(null);
@@ -32,7 +33,7 @@ export function ExtractDialog(props: {
     setDest(path);
     setNewFolder(fresh);
   };
-  const [ow, setOw] = useState<"overwrite" | "skip" | "rename">("overwrite");
+  const [ow, setOw] = useState<ExistingPolicy>("ask");
 
   useEffect(() => {
     if (open && listing) {
@@ -41,7 +42,7 @@ export function ExtractDialog(props: {
       if (!preset && favorite) chooseDest(joinPath(favorite, folderName), true);
       else chooseDest(preset || dirName(listing.info.path));
       setFolderError(false);
-      setOw("overwrite");
+      setOw("ask");
     }
   }, [open, listing, initialDest, folderName]);
 
@@ -146,9 +147,10 @@ export function ExtractDialog(props: {
           <div className="seg">
             {(
               [
+                ["ask", t("owAsk")],
+                ["rename", t("owRename")],
                 ["overwrite", t("owOverwrite")],
                 ["skip", t("owSkip")],
-                ["rename", t("owRename")],
               ] as const
             ).map(([key, label]) => (
               <button key={key} className={`seg-item ${ow === key ? "seg-item-active" : ""}`} onClick={() => setOw(key)}>
@@ -196,6 +198,48 @@ export function ExtractDialog(props: {
         <div className="text-xs text-zinc-400">
           {selected.size ? t("onlySelection") : t("wholeArchive")} · {count} {t("itemCount", { n: count })}
         </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function ConflictDialog({ t, names, dest, singleFile, onClose, onResolve }: {
+  t: T; names: string[]; dest: string; singleFile: boolean;
+  onClose: () => void; onResolve: (result: ReturnType<typeof resolveConflicts>) => void;
+}) {
+  const answers = useRef<Action[]>([]);
+  const [index, setIndex] = useState(0);
+  const [all, setAll] = useState(false);
+  const name = names[index];
+  const file = joinPath(dest, singleFile ? baseName(name) : name);
+  const decide = (action: Action) => {
+    answers.current[index] = action;
+    if (all || index === names.length - 1) onResolve(resolveConflicts(names, answers.current));
+    else setIndex(index + 1);
+  };
+  return (
+    <Modal open closeLabel={t("close")} title={t("conflictTitle")} onClose={onClose}
+      footer={<>
+        <button className="btn btn-ghost mr-auto" onClick={onClose}>{t("cancel")}</button>
+        <button className="btn btn-primary" autoFocus onClick={() => decide("rename")}>{t("owRename")}</button>
+        <button className="btn btn-soft" onClick={() => decide("overwrite")}>{t("owOverwrite")}</button>
+        <button className="btn btn-soft" onClick={() => decide("skip")}>{t("owSkip")}</button>
+      </>}>
+      <div className="space-y-3 text-sm">
+        <div className="flex items-center justify-between gap-4">
+          <span>{t("conflictQuestion")}</span>
+          <span className="shrink-0 text-xs text-zinc-500">{index + 1} / {names.length}</span>
+        </div>
+        <div className="rounded-lg p-3 break-all" style={{ background: "var(--soft)" }}>
+          <strong>{baseName(name)}</strong>
+          <div className="mt-1 text-xs text-zinc-500">{file}</div>
+        </div>
+        <p className="text-xs text-zinc-500">{t("conflictHelp")}</p>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" className="accent-indigo-600" checked={all}
+            disabled={index === names.length - 1} onChange={e => setAll(e.target.checked)} />
+          {t("applyRemaining")}
+        </label>
       </div>
     </Modal>
   );

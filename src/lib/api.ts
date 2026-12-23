@@ -1,12 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Listing, TaskEvent } from "../types";
+import type { ExistingPolicy, Decisions } from "./conflicts";
 
 export interface ExtractOpts {
   singleFile?: boolean;
   newFolder?: boolean;
   password?: string;
-  overwrite?: "overwrite" | "skip" | "rename";
+  overwrite?: ExistingPolicy;
+  decisions?: Decisions;
   entries?: string[];
 }
 
@@ -25,6 +27,10 @@ export function explorerDestination() {
   return invoke<string | null>("explorer_destination");
 }
 
+export function existingFiles(dest: string, names: string[], singleFile: boolean) {
+  return invoke<string[]>("existing_files", { dest, names, singleFile });
+}
+
 export function extractArchive(taskId: number, path: string, dest: string, opts: ExtractOpts = {}): Promise<void> {
   return invoke<void>("extract_archive", {
     taskId,
@@ -34,6 +40,7 @@ export function extractArchive(taskId: number, path: string, dest: string, opts:
     newFolder: opts.newFolder ?? false,
     password: opts.password ?? null,
     overwrite: opts.overwrite ?? null,
+    decisions: opts.decisions ?? null,
     entries: opts.entries ?? null,
   });
 }

@@ -22,7 +22,7 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 
 Arraste pela **faixa à esquerda das caixas de seleção** ou comece no espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
 
-No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. Se o destino não puder ser identificado, escolha a pasta na janela que aparecer ou clique em **Cancelar**. O arraste renomeia a cópia extraída se já houver um arquivo de mesmo nome.
+No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. Se o destino não puder ser identificado, escolha a pasta na janela que aparecer ou clique em **Cancelar**.
 
 ## Extração rápida
 
@@ -30,14 +30,16 @@ Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração i
 
 Se você marcar **um único arquivo**, ele vai direto para a pasta de destino, sem recriar as pastas internas. Por exemplo, ao escolher **Y** como destino de **A\B\foto.jpg**, o resultado será **Y\foto.jpg**. Ao selecionar uma pasta, vários itens ou todo o conteúdo, o ZipForge preserva a estrutura interna.
 
-**Área de Trabalho**, **Downloads** e **Favorito** criam uma pasta com o nome do arquivo, sem a extensão. Por exemplo, ao extrair **Fotos.zip** em Downloads, o conteúdo fica em **Downloads\Fotos**. Se esse nome já estiver em uso, o ZipForge cria **Fotos (2)**, **Fotos (3)** e assim por diante. Isso também vale ao clicar em **Iniciar** com o destino favorito preenchido automaticamente.
+**Área de Trabalho**, **Downloads** e **Favorito** usam uma pasta com o nome do arquivo, sem a extensão. Por exemplo, ao extrair **Fotos.zip** em Downloads, o conteúdo fica em **Downloads\Fotos**. Se a pasta já existir, os conteúdos serão mesclados. Isso também vale ao clicar em **Iniciar** com o destino favorito preenchido automaticamente.
 
 - **Área de Trabalho** e **Downloads** usam as pastas que o sistema informa para o usuário atual, inclusive em outra unidade. Um clique inicia a extração. Se o sistema não informar o caminho, o atalho exibe reticências e abre o seletor de pastas. Nesse caso, escolha o destino e clique em **Iniciar**.
 - **Favorito…** abre o seletor na primeira vez. Escolha a pasta e clique em **Iniciar** para extrair. A partir daí, o destino já vem preenchido ao abrir **Extrair** e o botão **★ Favorito** extrai diretamente. Use **Alterar** ou **Remover** para gerenciar a preferência salva neste computador.
 - **↑ Último destino** recupera a pasta da última extração concluída com sucesso. A tecla **↑** faz o mesmo na janela de extração. Confira o caminho e clique em **Iniciar**.
 - **Procurar** permite mudar o destino só desta vez. Ao escolher ou digitar um caminho manualmente, o ZipForge extrai diretamente nele. Os comandos **Extrair aqui** e **Extrair para uma pasta** do Explorador também têm prioridade sobre o favorito.
 
-> Antes de usar a extração rápida, confira o que fazer se um arquivo já existir. A opção **Substituir** vem selecionada por padrão.
+## Arquivos com o mesmo nome
+
+Por padrão, o ZipForge mescla pastas e pergunta como tratar cada arquivo que já existe no destino. **Renomear** mantém as duas cópias, **Substituir** grava a nova no lugar da antiga e **Ignorar** preserva somente a antiga. A caixa **Aplicar aos próximos conflitos desta extração** repete a escolha até o fim da operação. Você também pode definir uma ação antes de clicar em **Iniciar**.
 
 ![Janela de extração com Área de Trabalho, Downloads, Favorito e Último destino](docs/atalhos-extracao.png)
 

@@ -3,20 +3,22 @@ import type { ArchiveEntry } from "../types";
 export type Sample = { writeMs: number; bytes: number | null };
 
 // Count files once even when a search selection includes both a folder and its children.
-export function selectedBytes(entries: ArchiveEntry[], paths: string[]) {
+export function selectedFiles(entries: ArchiveEntry[], paths: string[]) {
   const key = (name: string) => name.replace(/\\/g, "/").replace(/\/+$/, "");
   const chosen = new Set(paths.map(key));
-  let total = 0;
-  for (const entry of entries) {
-    if (entry.isDir || !(entry.size > 0)) continue;
+  return entries.filter(entry => {
+    if (entry.isDir) return false;
     if (chosen.size) {
       let path = key(entry.name);
       while (path && !chosen.has(path)) path = path.slice(0, Math.max(0, path.lastIndexOf("/")));
-      if (!path) continue;
+      if (!path) return false;
     }
-    total += entry.size;
-  }
-  return total;
+    return true;
+  });
+}
+
+export function selectedBytes(entries: ArchiveEntry[], paths: string[]) {
+  return selectedFiles(entries, paths).reduce((total, entry) => total + (entry.size || 0), 0);
 }
 
 export function duration(ms: number, final = false) {
