@@ -1,60 +1,75 @@
 # ZipForge em português do Brasil
 
-Este fork do [ZipForge de shayan1019](https://github.com/shayan1019/zipforge) reúne navegação por pastas, atalhos de extração e temas personalizáveis. O aplicativo abre em português do Brasil e também oferece inglês e turco.
+Abra, teste e extraia arquivos ZIP, RAR e 7z no Windows. Você pode arrastar uma seleção para o Explorador, salvar uma pasta favorita e acompanhar o tempo restante da extração.
 
-**[Baixar o instalador para Windows x64](https://github.com/DigoTK/zipforge/releases/latest)** · [Todas as versões](https://github.com/DigoTK/zipforge/releases)
+**[Baixar o ZipForge 0.4.9 para Windows x64](https://github.com/DigoTK/zipforge/releases/download/0.4.9/ZipForge-0.4.9-Windows-x64-Setup.exe)** · [Novidades](https://github.com/DigoTK/zipforge/releases/tag/0.4.9) · [SHA-256](https://github.com/DigoTK/zipforge/releases/download/0.4.9/ZipForge-0.4.9-Windows-x64-Setup.exe.sha256) · [Todas as versões](https://github.com/DigoTK/zipforge/releases)
 
-Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipForge antes de instalar. O instalador pode atualizar a versão original e não possui assinatura digital. O arquivo `.sha256` contém o código de verificação do download.
+Feche o ZipForge antes de executar o instalador. Ele inclui o mecanismo do 7-Zip, pode atualizar uma instalação existente e não possui assinatura digital.
 
-![Lista de arquivos no tema preto com destaque verde e o menu de aparência aberto](docs/tema-preto-verde.png)
+![ZipForge 0.4.9 no tema preto com três arquivos selecionados pelo espaço à direita](docs/screenshot.png)
 
-## Como usar
+## Navegação e seleção
 
-| Para | Faça o seguinte |
+| Ação | Como fazer |
 | --- | --- |
-| Explorar o arquivo | Clique em uma pasta para entrar. Use a seta para cima ao lado do caminho ou clique no nome de uma pasta anterior para voltar. |
-| Ver apenas os arquivos do nível atual | Clique em **Ocultar pastas**. Clique em **Pastas** para exibi-las novamente. Ao entrar em outra pasta, elas voltam a aparecer. |
-| Encontrar um item em qualquer subpasta | Digite na busca. Os resultados mostram o caminho completo de cada item. |
-| Selecionar tudo | Pressione **Ctrl+A** na lista para marcar todos os itens da pasta ou da busca, inclusive os que estão fora da tela. Dentro de um campo de texto, o atalho seleciona o texto. |
-| Mudar as cores | Abra **Tema**. Combine **Claro**, **Escuro** ou **Preto** com **Roxo**, **Verde** ou **Vermelho**. O aplicativo salva as escolhas. |
-| Trocar o idioma | Clique em **PT-BR**, **EN** ou **TR** no canto superior direito. |
+| Abrir uma pasta | Clique no nome. Para voltar, use a seta para cima ou clique em uma pasta no caminho acima da lista. |
+| Ver só os arquivos do nível atual | Clique em **Ocultar pastas**. Para exibi-las de novo, clique em **Pastas**. Ao entrar em outra pasta, elas reaparecem. |
+| Buscar em todas as pastas | Digite no campo de pesquisa. Cada resultado mostra o caminho completo dentro do arquivo compactado. |
+| Selecionar tudo | Pressione **Ctrl+A** na lista ou marque a caixa do cabeçalho. Isso inclui os itens fora da tela e respeita a busca. Dentro de um campo, **Ctrl+A** seleciona o texto. |
+| Selecionar um grupo | Clique e arraste na área livre à direita ou abaixo da lista. Segure **Ctrl** para acrescentar itens e use **Esc** para cancelar o gesto. |
 
-## Seleção e extração com o mouse
+## Extração
 
-Arraste pela **área livre à direita** ou pelo espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
+Para **arrastar até o destino**, deixe a pasta do Explorador visível ao lado do ZipForge. Arraste o nome de um arquivo ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. Se o ZipForge não reconhecer o destino, ele preserva a seleção. Tente novamente na área vazia da pasta ou use **Extrair**.
 
-No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. A extração começa sem abrir o seletor de pastas. Se o destino não for reconhecido, a seleção é mantida. Tente soltar em uma área vazia da pasta ou use **Extrair**.
+Para **escolher o destino no ZipForge**, marque os itens e clique em **Extrair**. Sem seleção, o aplicativo extrai todo o conteúdo, inclusive as pastas ocultas na lista.
 
-## Extração rápida
+- **Um arquivo selecionado** vai direto para o destino. Ao extrair `Materiais\Fotos\Montanha.jpg` para `D:\Projetos`, você recebe `D:\Projetos\Montanha.jpg`.
+- **Uma pasta, vários itens ou o conteúdo completo** mantêm a estrutura interna do arquivo compactado.
 
-Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração inclui todo o conteúdo do arquivo compactado, inclusive as subpastas ocultas.
+### Atalhos de destino
 
-Se você marcar **um único arquivo**, ele vai direto para a pasta de destino, sem recriar as pastas internas. Por exemplo, ao escolher **Y** como destino de **A\B\foto.jpg**, o resultado será **Y\foto.jpg**. Ao selecionar uma pasta, vários itens ou todo o conteúdo, o ZipForge preserva a estrutura interna.
+<img src="docs/atalhos-extracao.png" width="560" alt="Janela de extração com pasta favorita configurada e a opção Perguntar selecionada">
 
-**Área de Trabalho**, **Downloads** e **Favorito** usam uma pasta com o nome do arquivo, sem a extensão. Por exemplo, ao extrair **Fotos.zip** em Downloads, o conteúdo fica em **Downloads\Fotos**. Se a pasta já existir, os conteúdos serão mesclados. Isso também vale ao clicar em **Iniciar** com o destino favorito preenchido automaticamente.
+**Área de Trabalho**, **Downloads** e **Favorito** criam uma pasta com o nome do arquivo compactado. Assim, ao clicar em **Downloads** para extrair `Expedição.zip`, os itens vão para `Downloads\Expedição`. Um arquivo selecionado individualmente fica direto nessa pasta.
 
-- **Área de Trabalho** e **Downloads** usam as pastas que o sistema informa para o usuário atual, inclusive em outra unidade. Um clique inicia a extração. Se o sistema não informar o caminho, o atalho exibe reticências e abre o seletor de pastas. Nesse caso, escolha o destino e clique em **Iniciar**.
-- **Favorito…** abre o seletor na primeira vez. Escolha a pasta e clique em **Iniciar** para extrair. A partir daí, o destino já vem preenchido ao abrir **Extrair** e o botão **★ Favorito** extrai diretamente. Use **Alterar** ou **Remover** para gerenciar a preferência salva neste computador.
-- **↑ Último destino** recupera a pasta da última extração concluída com sucesso. A tecla **↑** faz o mesmo na janela de extração. Confira o caminho e clique em **Iniciar**.
-- **Procurar** permite mudar o destino só desta vez. Ao escolher ou digitar um caminho manualmente, o ZipForge extrai diretamente nele. Os comandos **Extrair aqui** e **Extrair para uma pasta** do Explorador também têm prioridade sobre o favorito.
+| Destino | Comportamento |
+| --- | --- |
+| Área de Trabalho e Downloads | Usam as pastas do usuário atual, inclusive em outra unidade. Se o Windows não informar o caminho, o botão exibe reticências e permite escolher a pasta. |
+| Favorito | Clique em **Favorito…**, escolha uma pasta e pressione **Iniciar**. Nas próximas vezes, o destino já aparece preenchido e o botão **Favorito** inicia a extração. Use **Alterar** ou **Remover** para mudar a preferência. |
+| Último destino | Pressione **↑** na janela de extração para recuperar o destino da última extração concluída. Confira o caminho e clique em **Iniciar**. |
+| Caminho manual | Use **Procurar…** ou digite um caminho para extrair diretamente nele. Os comandos do menu de contexto do Explorador também têm prioridade sobre o favorito. |
 
-## Arquivos com o mesmo nome
+### Quando o arquivo já existe
 
-Por padrão, o ZipForge mescla pastas e pergunta como tratar cada arquivo que já existe no destino. **Renomear** mantém as duas cópias, **Substituir** grava a nova no lugar da antiga e **Ignorar** preserva somente a antiga. A caixa **Aplicar aos próximos conflitos desta extração** repete a escolha até o fim da operação. Você também pode definir uma ação antes de clicar em **Iniciar**.
+**Pastas com o mesmo nome são mescladas.** Para cada arquivo repetido, escolha **Renomear** para manter ambas as cópias, **Substituir** para gravar a nova ou **Ignorar** para preservar a antiga. A caixa **Aplicar aos próximos conflitos desta extração** vale até o fim da operação.
 
-![Janela de extração com Área de Trabalho, Downloads, Favorito e Último destino](docs/atalhos-extracao.png)
+<img src="docs/conflitos.png" width="560" alt="Aviso de arquivo repetido com opções de renomear, substituir ou ignorar">
 
-## Tempo e velocidade
+### Tempo e velocidade
 
-Durante a extração, o rodapé mostra o tempo decorrido, a estimativa de tempo restante e a velocidade em MB/s ou GB/s. No Windows, o ZipForge mede as gravações do processo de extração nos últimos segundos. A estimativa usa o tamanho descompactado dos itens selecionados e pode mudar se a velocidade variar ou se arquivos forem ignorados.
+O rodapé mostra o tempo decorrido, o tempo restante estimado e a velocidade em MB/s ou GB/s. A estimativa considera o tamanho descompactado da seleção e as gravações recentes do processo de extração. Ela pode mudar se a velocidade variar ou se você ignorar arquivos.
 
-O tempo total inclui a verificação de arquivos protegidos. O tempo gasto digitando a senha fica de fora. Ao concluir, a duração aparece no aviso e permanece no rodapé enquanto o aplicativo estiver aberto, até a próxima extração bem-sucedida.
+![Extração em andamento com barra de progresso, tempo decorrido, estimativa e velocidade](docs/progresso.png)
 
-## Arquivos com senha
+Ao terminar, o tempo total aparece no aviso de conclusão e no rodapé. A duração inclui a verificação da senha e exclui o tempo gasto digitando.
 
-Alguns arquivos ZIP permitem ver os nomes antes de digitar a senha. Nesse caso, **Testar** e **Extrair** pedem a senha quando precisam ler o conteúdo protegido. Isso também vale para uma pasta que contém arquivos protegidos.
+![Rodapé com o nome do arquivo e a duração da última extração](docs/tempo-total.png)
 
-O ZipForge confere a senha antes de gravar os arquivos. Essa etapa pode aumentar o tempo de extração. Se a senha estiver incorreta, tente novamente na mesma janela. A seleção, o destino e a opção de substituição são mantidos.
+### Arquivos com senha
+
+Alguns arquivos ZIP permitem ver os nomes antes de digitar a senha. **Testar** e **Extrair** pedem a senha quando precisam ler o conteúdo protegido. O ZipForge confere a senha antes de gravar arquivos. Se ela estiver incorreta, tente novamente na mesma janela. A seleção, o destino e as decisões sobre arquivos repetidos são mantidos.
+
+## Aparência e idioma
+
+Abra **Tema** para combinar **Claro**, **Escuro** ou **Preto** com detalhes em **Roxo**, **Verde** ou **Vermelho**. As preferências ficam salvas neste computador. Para alternar entre português do Brasil, inglês e turco, clique em **PT-BR**, **EN** ou **TR**. Os comandos do Explorador seguem o idioma do Windows.
+
+<details>
+<summary>Ver o menu de temas com fundo preto e destaque verde</summary>
+
+![Menu Tema da versão 0.4.9 com as opções de aparência e cor de destaque](docs/tema-preto-verde.png)
+
+</details>
 
 ## Compilar no Windows
 
@@ -70,11 +85,11 @@ npm run tauri build
 
 O instalador fica em `src-tauri/target/release/bundle/nsis/`. Para desenvolvimento, use `npm run tauri dev`. Para verificar somente a interface, use `npm run build`.
 
-O instalador usa o mesmo identificador do ZipForge original e pode atualizar uma instalação existente. Os nomes dos comandos do Explorador seguem o idioma do Windows. A troca de idioma dentro do aplicativo afeta apenas a interface.
+O instalador usa o mesmo identificador do ZipForge original.
 
 ## Projeto e licença
 
-Os testes de interface foram executados no Windows com chamadas do Tauri simuladas e extrações de exemplo pelo 7-Zip. As capturas usam dados de exemplo. A [proposta de tradução para o projeto original](https://github.com/shayan1019/zipforge/pull/1) é independente das demais mudanças.
+Este fork do [ZipForge de shayan1019](https://github.com/shayan1019/zipforge) inclui a tradução brasileira e os recursos descritos acima. As capturas mostram a interface da versão 0.4.9 com arquivos, tempos e velocidades de exemplo. A [proposta de tradução para o projeto original](https://github.com/shayan1019/zipforge/pull/1) é independente das demais mudanças.
 
 Consulte o [guia de contribuição](CONTRIBUTING.md) e a [documentação original](https://github.com/shayan1019/zipforge/blob/b2822d5cb027efc5ff51a98c64edd96fcb4c1c12/README.md) para formatos, requisitos e instruções de outras plataformas.
 
