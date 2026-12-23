@@ -143,6 +143,35 @@ fn app_version(app: tauri::AppHandle) -> String {
 }
 
 #[tauri::command]
+async fn explorer_destination() -> Option<String> {
+    #[cfg(windows)]
+    {
+        unsafe extern "C" {
+            fn zf_drop_point(x: *mut i32, y: *mut i32) -> i32;
+            fn zf_folder_at(x: i32, y: i32, dest: *mut u16, len: u32) -> i32;
+        }
+        let (mut x, mut y) = (0, 0);
+        // Capture physical coordinates before scheduling the slower Shell call.
+        if unsafe { zf_drop_point(&mut x, &mut y) } == 0 {
+            return None;
+        }
+        tauri::async_runtime::spawn_blocking(move || {
+            let mut buf = vec![0u16; 32768];
+            // The native helper only writes to this buffer during the call.
+            let n = unsafe { zf_folder_at(x, y, buf.as_mut_ptr(), buf.len() as u32) };
+            if n <= 0 || n as usize >= buf.len() {
+                return None;
+            }
+            let path = String::from_utf16(&buf[..n as usize]).ok()?;
+            let dir = std::path::Path::new(&path);
+            (dir.is_absolute() && dir.is_dir()).then_some(path)
+        }).await.ok().flatten()
+    }
+    #[cfg(not(windows))]
+    { None }
+}
+
+#[tauri::command]
 async fn list_archive(
     app: tauri::AppHandle,
     path: String,
@@ -252,6 +281,7 @@ pub fn run() {
         .manage(PendingArgs::default())
         .invoke_handler(tauri::generate_handler![
             list_archive,
+            explorer_destination,
             extract_archive,
             extraction_sample,
             create_archive,

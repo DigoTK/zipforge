@@ -4925,8 +4925,9 @@ dependencies = [
 
 [[package]]
 name = "zipforge"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
+ "cc",
  "serde",
  "serde_json",
  "tauri",

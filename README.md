@@ -18,6 +18,12 @@ Na página da versão, baixe o arquivo que termina em `-Setup.exe`. Feche o ZipF
 | Mudar as cores | Abra **Tema**. Combine **Claro**, **Escuro** ou **Preto** com **Roxo**, **Verde** ou **Vermelho**. O aplicativo salva as escolhas. |
 | Trocar o idioma | Clique em **PT-BR**, **EN** ou **TR** no canto superior direito. |
 
+## Seleção e extração com o mouse
+
+Arraste pela **faixa à esquerda das caixas de seleção** ou comece no espaço vazio abaixo da lista. A seleção acompanha as linhas e a lista rola ao aproximar o ponteiro das bordas. Segure **Ctrl** para adicionar itens ou pressione **Esc** para cancelar.
+
+No Windows, deixe a janela do ZipForge e a pasta do Explorador visíveis lado a lado. Arraste o nome de um item ou uma das linhas selecionadas e solte na pasta aberta, sobre uma subpasta ou na Área de Trabalho. Se o destino não puder ser identificado, escolha a pasta na janela que aparecer ou clique em **Cancelar**. O arraste renomeia a cópia extraída se já houver um arquivo de mesmo nome.
+
 ## Extração rápida
 
 Marque os itens desejados e clique em **Extrair**. Sem seleção, a extração inclui todo o conteúdo do arquivo compactado, inclusive as subpastas ocultas.

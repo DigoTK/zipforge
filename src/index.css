@@ -112,6 +112,34 @@ textarea {
 .border-indigo-400 { border-color: var(--ink); }
 .selected-row { background: color-mix(in srgb, var(--ink) 15%, transparent); }
 .selected-row td:first-child { box-shadow: inset 3px 0 var(--ink); }
+.select-strip {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30px;
+  border-right: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.select-strip:hover { background: var(--soft); }
+.select-strip, .drag-select * { cursor: crosshair !important; }
+.drag-copy * { cursor: copy !important; }
+.selection-box, .drag-badge {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.drag-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--color-indigo-600);
+  color: white;
+  box-shadow: 0 2px 8px #0003;
+}
 .btn-soft { background: var(--soft); color: var(--ink); }
 .btn-soft:hover, .btn-icon:hover { background: color-mix(in srgb, var(--ink) 17%, transparent); color: var(--ink); }
 button:focus-visible, [type=checkbox]:focus-visible { outline: 2px solid var(--ink); }

@@ -13,6 +13,7 @@ import type { Listing } from "../types";
 import { indexArchive, type Directory } from "../lib/archiveTree";
 import { baseName, fmtBytes, fmtDate } from "../lib/format";
 import { fileVisual } from "../lib/fileicons";
+import { useArchiveDrag } from "./useArchiveDrag";
 
 /** Fixed row height (px) so the virtual window never has to measure the DOM. */
 const ROW_H = 33;
@@ -31,6 +32,7 @@ export default function ArchiveView(props: {
   onToggle: (name: string) => void;
   onSetSelection: (names: string[]) => void;
   onExtract: () => void;
+  onDropSelection: (names: string[]) => void;
   onTest: () => void;
   busy: boolean;
 }) {
@@ -84,6 +86,9 @@ export default function ArchiveView(props: {
   }, [listing, query, sort, current, expanded, tree]);
 
   const total = filtered.length;
+  const { overlay, onPointerDown, onClickCapture } = useArchiveDrag(
+    filtered, ROW_H, selected, busy, onSetSelection, props.onDropSelection,
+  );
 
   useLayoutEffect(() => {
     const el = bodyRef.current;
@@ -247,11 +252,12 @@ export default function ArchiveView(props: {
         </nav>
       )}
 
-      <div ref={bodyRef} onScroll={onScroll} className="card mt-3 min-h-0 flex-1 overflow-auto">
+      <div ref={bodyRef} onScroll={onScroll} onPointerDown={onPointerDown} onClickCapture={onClickCapture}
+        className="card mt-3 min-h-0 flex-1 overflow-auto">
         <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="bg-white/95 text-left text-xs text-zinc-500 backdrop-blur dark:bg-zinc-900/95">
-              <th className="w-9 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
+              <th className="w-16 border-b border-zinc-200 pl-10 py-2 dark:border-zinc-800">
                 <input
                   type="checkbox"
                   className="accent-indigo-600"
@@ -295,11 +301,13 @@ export default function ArchiveView(props: {
               return (
                 <tr
                   key={e.name}
+                  data-entry={e.name}
                   onClick={() => folder ? navigate(folder) : onToggle(e.name)}
                   style={{ height: ROW_H }}
                   className={`cursor-default ${isSel ? "selected-row" : "hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"}`}
                 >
-                  <td className="border-b border-zinc-100 px-3 py-1.5 dark:border-zinc-800/60">
+                  <td className="relative border-b border-zinc-100 pl-10 py-1.5 dark:border-zinc-800/60">
+                    <span data-select-strip="" className="select-strip" title={t("boxSelect")} />
                     <input type="checkbox" className="accent-indigo-600" checked={isSel} onClick={(ev) => ev.stopPropagation()} onChange={() => onToggle(e.name)} aria-label={label} />
                   </td>
                   <td className="border-b border-zinc-100 px-2 py-1.5 dark:border-zinc-800/60">
@@ -337,6 +345,16 @@ export default function ArchiveView(props: {
         </table>
       </div>
 
+      {overlay?.kind === "selection" && (
+        <div className="selection-box" style={{ left: overlay.left, top: overlay.top,
+          width: overlay.width, height: overlay.height }} />
+      )}
+      {overlay?.kind === "copy" && (
+        <div className="drag-badge" style={{ left: overlay.left, top: overlay.top }}>
+          <FolderInput size={15} /> {t("dragCopy")} ({overlay.count})
+        </div>
+      )}
+
       <div className="mt-2 flex h-7 shrink-0 items-center gap-2 text-xs text-zinc-400">
         <span>
           {selected.size} {t("selectedCount", { n: selected.size })}
@@ -347,6 +365,7 @@ export default function ArchiveView(props: {
             {t("clear")}
           </button>
         )}
+        {!busy && <span className="ml-auto truncate text-zinc-500">{t("dragHint")}</span>}
       </div>
     </div>
   );

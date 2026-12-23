@@ -21,6 +21,10 @@ export function listArchive(path: string, password?: string): Promise<Listing> {
   return invoke<Listing>("list_archive", { path, password: password ?? null });
 }
 
+export function explorerDestination() {
+  return invoke<string | null>("explorer_destination");
+}
+
 export function extractArchive(taskId: number, path: string, dest: string, opts: ExtractOpts = {}): Promise<void> {
   return invoke<void>("extract_archive", {
     taskId,

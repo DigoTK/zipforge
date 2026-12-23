@@ -21,6 +21,7 @@ import {
   appVersion,
   cancelTask,
   createArchive,
+  explorerDestination,
   extractArchive,
   listArchive,
   onStartupArgs,
@@ -84,6 +85,7 @@ export default function App() {
   const [lastDest, setLastDest] = useState(() => localStorage.getItem("zf.lastExtractDest") ?? "");
   const [extractDest, setExtractDest] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [resolvingDrop, setResolvingDrop] = useState(false);
   const [openMs, setOpenMs] = useState(0);
 
   const taskRef = useRef<TaskState | null>(null);
@@ -330,6 +332,28 @@ export default function App() {
     void runRead({ kind: "extract", path: listing.info.path, seq: openSeq.current, dest, overwrite, entries, newFolder }, password ?? undefined);
   };
 
+  const dropSelection = async (entries: string[]) => {
+    if (!listing || resolvingDrop || !entries.length || taskRef.current) return;
+    const seq = openSeq.current;
+    setResolvingDrop(true);
+    try {
+      let dest = await explorerDestination().catch(() => null);
+      if (seq !== openSeq.current || taskRef.current) return;
+      if (typeof dest !== "string" || !dest) {
+        const folder = await openDialog({ directory: true, title: t("chooseDropFolder") });
+        if (typeof folder !== "string" || !folder) return;
+        dest = folder;
+      }
+      if (seq !== openSeq.current || taskRef.current) return;
+      await runRead({ kind: "extract", path: listing.info.path, seq, dest,
+        overwrite: "rename", entries, newFolder: false }, password ?? undefined);
+    } catch (e) {
+      setToast({ ok: false, msg: String(e) });
+    } finally {
+      setResolvingDrop(false);
+    }
+  };
+
   const startCreate = useCallback(
     async (output: string, sources: string[], opts: CreateOpts) => {
       setCreateOpen(false);
@@ -389,8 +413,9 @@ export default function App() {
             onToggle={toggle}
             onSetSelection={(names) => setSelected(new Set(names))}
             onExtract={() => setExtractOpen(true)}
+            onDropSelection={names => void dropSelection(names)}
             onTest={runTest}
-            busy={!!task}
+            busy={!!task || resolvingDrop}
           />
         ) : (
           <EmptyState t={t} onOpen={pickOpen} onCreate={() => setCreateOpen(true)} />
